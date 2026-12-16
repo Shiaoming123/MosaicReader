@@ -38,12 +38,13 @@ def main():
     parser.add_argument("split", choices=["dev", "test", "all"])
     parser.add_argument("--detail", action="store_true")
     corpus = parser.add_mutually_exclusive_group()
-    corpus.add_argument("--alphabet", action="store_true", help="Read alphabet.tsv instead of multiscript.tsv")
-    corpus.add_argument("--layout", action="store_true", help="Read layout.tsv instead of multiscript.tsv")
+    for name in ("alphabet", "layout", "renderer", "followup", "joins"):
+        corpus.add_argument("--" + name, dest="corpus", action="store_const", const=name,
+                            help=f"Read {name}.tsv instead of multiscript.tsv")
     parser.add_argument("--modes", default="all")
     parser.add_argument("--strict", action="store_true", help="Fail if any sentence differs")
     args = parser.parse_args()
-    manifest = "layout.tsv" if args.layout else "alphabet.tsv" if args.alphabet else "multiscript.tsv"
+    manifest = (args.corpus or "multiscript") + ".tsv"
     source = Path(__file__).with_name(manifest).read_text(encoding="utf-8")
     expected = {}
     for i, line in enumerate(source.splitlines()[1:], 1):

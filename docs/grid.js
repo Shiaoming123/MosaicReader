@@ -111,7 +111,9 @@ export function bands(p,w,h,g,includeMarks=false) {
         }
         return marked>0&&marked<=Math.max(2,Math.ceil((u-l+1)/3))&&overlap*2>=marked;
       };
-      if(attached(first-1,first))first--;
+      // A thin capital can have a one-block stem above the main run
+      // and a second row of ink for the diacritic (for example, Ї).
+      for(let i=0;i<2&&attached(first-1,first);i++)first--;
       if(attached(last+1,last))last++;
     }
     const colMax=c=>{let m=0;for(let r=first;r<=last;r++)m=Math.max(m,diff(r,c));return m;};
@@ -140,6 +142,13 @@ export function bands(p,w,h,g,includeMarks=false) {
       };
       band.clearAbove=clear(first-1);
       band.clearBelow=clear(last+1);
+      const clearColumn=c=>{
+        if(c<0||c>=cols)return false;
+        for(let r=first;r<=last;r++)if(cells[r][c]<0||Math.abs(cells[r][c]-bg)>1)return false;
+        return true;
+      };
+      band.clearLeft=clearColumn(l-1);
+      band.clearRight=clearColumn(u+1);
     }
     out.push(band);
   }

@@ -1,6 +1,8 @@
 import {surface} from './platform.js';
 import {cssFont} from './fonts.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Preserve the initial reading inside the same gap shown as ambiguous in the UI.
+export const nearTie=(left,right)=>Math.abs(left-right)<.05;
 
 function measure(b,ctx,x,y,opaque){
   const width=b.w*b.k,height=b.h*b.k,data=ctx.getImageData(8,16,width,height).data;

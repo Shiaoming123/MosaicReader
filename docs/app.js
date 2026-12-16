@@ -4,6 +4,7 @@ import {exhibit} from './exhibit.js';
 import {green,drawSample,imageFile,snapshot,viewer} from './image.js';
 import {fontFamilies,variableWidth} from './fonts.js';
 import {createReview} from './review.js';
+import {nearTie} from './verify.js';
 
 const $=id=>document.getElementById(id);
 const all=q=>document.querySelectorAll(q);
@@ -180,7 +181,7 @@ function render(){
       line.append(b);
     });
     list.append(line);
-    const model=(r.font==='Reader Local'?t('tryLocal'):r.font)+' '+r.size+' px';
+    const model=(r.font==='Reader Local'?t('tryLocal'):r.font)+' '+r.size+' px'+(r.renderer==='gdi'?' · GDI':'');
     $('rows').append(make('p',[
       (i+1)+'. '+model,r.k+' × '+r.k+' px',t('error')+' '+r.reference.error.toFixed(2),
       t('original')+' '+r.reference.text
@@ -252,7 +253,10 @@ function status(){
   if(choosing)details.push(t('cropHint'));
   else if(rows.length){
     if(missed)details.push(t('missing')+' × '+missed);
-    if(rows.some(r=>r.error>3.8))details.push(t('warning'));
+    const ambiguous=rows.some(r=>r.text===r.reference.text&&r.chars.join('')===r.text&&
+      r.alternatives?.some(v=>nearTie(v.error,r.error)));
+    if(ambiguous)details.push(t('ambiguous'));
+    else if(rows.some(r=>r.error>3.8))details.push(t('warning'));
     if(script!=='zh')details.push(t('beta'));
     const count=rows.length+' '+(locale==='en'&&rows.length===1?'line':t('lines'));
     details.push(count,elapsed+' ms',t(dirty()?'updated':'pick'));
@@ -334,14 +338,22 @@ async function boot(){
       const {createReader}=await import('./reader.js');
       worker=createReader(data=>receive({data}));
     }
-    const load=async name=>{
-      const response=await fetch('assets/'+name);
+    const load=async(name,signal)=>{
+      const response=await fetch('assets/'+name,{signal});
       if(!response.ok)throw Error('assets');
       return response.arrayBuffer();
     };
-    const [vocabulary,face]=await Promise.all([load('vocab.bin'),load('reader.woff2')]);
+    // An optional file must not stall the reader if the server stops
+    // responding, including while the browser is reading the response body.
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),4000);
+    const [vocabulary,face,calibration]=await Promise.all([
+      load('vocab.bin'),load('reader.woff2'),
+      load('gdi.bin',controller.signal).catch(()=>null).finally(()=>clearTimeout(timeout))
+    ]);
     document.fonts.add(await new FontFace('Reader SC',face).load());
-    worker.postMessage({id:0,type:'init',vocabulary,face:background?face:null},[vocabulary,face]);
+    worker.postMessage({id:0,type:'init',vocabulary,face:background?face:null,calibration},
+      calibration?[vocabulary,face,calibration]:[vocabulary,face]);
     return true;
   }catch{unavailable('assets');}
 }

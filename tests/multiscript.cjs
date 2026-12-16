@@ -3,8 +3,9 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [url='http://127.0.0.1:8000/',split='dev',modes='all',...flags]=process.argv.slice(2);
 if(require.main===module)assert(['dev','test','all'].includes(split));
-assert(!(flags.includes('--layout')&&flags.includes('--alphabet')),'Choose one manifest');
-const manifest=flags.includes('--layout')?'layout.tsv':flags.includes('--alphabet')?'alphabet.tsv':'multiscript.tsv';
+const corpora=['layout','alphabet','renderer','followup','joins'].filter(name=>flags.includes('--'+name));
+assert(corpora.length<=1,'Choose one manifest');
+const manifest=(corpora[0]||'multiscript')+'.tsv';
 const source=fs.readFileSync(path.join(__dirname,manifest),'utf8');
 const directory=flags.includes('--text-renderer')?flags[flags.indexOf('--text-renderer')+1]:null;
 const dom=flags.includes('--dom');
@@ -127,8 +128,8 @@ async function main(){
       const observed=await page.evaluate(()=>{
         const {lines=[],code}=window.lastMatch;
         const value=Array.from(document.querySelectorAll('#result>div'),n=>n.textContent.replaceAll('\u00a0',' ')).join('\n');
-        return {value,code,lines:lines.map(({text,raw,options,error,k,size,font,offsets,alternatives,opaque})=>
-          ({text,raw,options,error,k,size,font,offsets,alternatives,opaque}))};
+        return {value,code,lines:lines.map(({text,raw,options,error,k,size,font,offsets,alternatives,opaque,renderer})=>
+          ({text,raw,options,error,k,size,font,offsets,alternatives,opaque,renderer}))};
       });
       assert.equal(observed.value,observed.lines.map(l=>l.text).join('\n'));
       for(const line of observed.lines){

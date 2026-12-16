@@ -2,6 +2,7 @@ import {grid,bands} from './grid.js';
 import {solve} from './matcher.js';
 import {loadAssets,customFace,variableWidth} from './fonts.js';
 import {track,checkpoint} from './platform.js';
+import {loadGdi} from './gdi.js';
 
 export function createReader(reply){
   let latest=0,queue=Promise.resolve();
@@ -10,6 +11,7 @@ export function createReader(reply){
     const post=(kind,body={})=>reply({id,type:kind,...body});
     try{
       if(type==='init'){
+        loadGdi(data.calibration);
         await loadAssets(data.vocabulary,data.face);post('ready');return;
       }
       if(type==='font'){

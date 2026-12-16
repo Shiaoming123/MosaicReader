@@ -1,6 +1,6 @@
 # Regression tests
 
-## Browser v0.5
+## Browser v0.5.1
 
 Serve [docs](../docs/browser.md) with `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root. In a second terminal, use Node with Playwright and its matching Chromium, and Python 3.10 or later. The scripts neither install packages nor download browser binaries. Use a writable scratch directory outside version control. The recorded run used Windows, Chromium 151, Arial, Calibri, Segoe UI, Consolas, Courier New, Microsoft YaHei, SimSun, Microsoft JhengHei, MS Gothic, Yu Gothic and Malgun Gothic. Canvas can substitute another face if a font is absent.
 
@@ -29,7 +29,7 @@ The browser smoke test checks the pixel cursors and forced-color fallback alongs
 ```sh
 csc=/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe
 "$csc" -nologo -optimize+ -platform:x64 -codepage:65001 "-out:$(cygpath -w "$out/WinSamples.exe")" "$(cygpath -w "$PWD/tests/WinSamples.cs")"
-for corpus in multiscript alphabet layout; do
+for corpus in multiscript alphabet layout renderer followup; do
   flags=()
   if [[ "$corpus" != multiscript ]]; then flags+=("--$corpus"); fi
   node tests/multiscript.cjs "$url" test all "${flags[@]}" --dom > "$out/$corpus-dom.jsonl"
@@ -38,11 +38,74 @@ for corpus in multiscript alphabet layout; do
   node tests/multiscript.cjs "$url" test all "${flags[@]}" --text-renderer "$out" > "$out/$corpus-win.jsonl"
   python -B tests/score-scripts.py "$out/$corpus-win.jsonl" test "${flags[@]}" --detail
 done
-node tests/multiscript.cjs "$url" test all --layout > "$out/layout-canvas.jsonl"
-python -B tests/score-scripts.py "$out/layout-canvas.jsonl" test --layout --detail
+for corpus in layout renderer followup; do
+  node tests/multiscript.cjs "$url" test all "--$corpus" > "$out/$corpus-canvas.jsonl"
+  python -B tests/score-scripts.py "$out/$corpus-canvas.jsonl" test "--$corpus" --detail
+done
+"$out/WinSamples.exe" --scripts tests/joins.tsv "$out"
+node tests/multiscript.cjs "$url" test all --joins --text-renderer "$out" > "$out/joins-win.jsonl"
+python -B tests/score-scripts.py "$out/joins-win.jsonl" test --joins --detail
+node tests/gdi.cjs "$url" "$out"
 ```
 
 Each renderer uses the same text, family, pixel size and grid specification. Origins use each API's own anchor. Only the PNG and selected mode reach the reader. Reusing sentences across renderers does not create new independent samples.
+
+[layout.tsv](layout.tsv) is the original 36-sentence regression. [renderer.tsv](renderer.tsv) was the first independent set of 54 sentences and then helped diagnose failures. [joins.tsv](joins.tsv) exercises 30 Calibri lines, including ligatures and longer text. [followup.tsv](followup.tsv) was kept separate until the second solver freeze. See the [v0.5.1 report](../docs/gdi.md) for the distinct first runs and reruns. Score first choices, including spaces, punctuation and accents. A correct alternative remains a first-choice error.
+
+The GDI UI test covers a mixed-renderer image, manual font restrictions, cancellation, alternative alignment, individual edits in joined letters, cropped edges, undo and missing, corrupt or stalled calibration data. For 72 additional controls, keep the same text and geometry. Switch to the wrong script for each original image, then use the correct script on images drawn in three uncalibrated fonts. Both sets should return an uncertain result.
+
+```sh
+awk 'BEGIN { FS=OFS="\t" } NR>1 { $3=($5==3?"Verdana":$5==4?"Times New Roman":"Tahoma") } 1' \
+  tests/layout.tsv > "$out/outsiders.tsv"
+"$out/WinSamples.exe" --scripts "$out/outsiders.tsv" "$out"
+node tests/gdi.cjs "$url" "$out" --controls
+```
+
+To check contrast sensitivity, pass optional foreground and background grayscale levels to the Windows generator. Use separate directories to keep the default fixtures intact. These runs reuse the 36 layout sentences.
+
+```sh
+for colors in "0 255" "230 28" "76 245" "95 226"; do
+  read -r fg bg <<< "$colors"
+  dir="$out/gray-$fg-$bg"
+  "$out/WinSamples.exe" --scripts tests/layout.tsv "$dir" "$fg" "$bg" || exit 1
+  node tests/multiscript.cjs "$url" test all --layout --text-renderer "$dir" > "$dir/result.jsonl"
+  python -B tests/score-scripts.py "$dir/result.jsonl" test --layout --detail
+done
+```
+
+### Rebuild the optional GDI calibration
+
+Use Windows x64, .NET Framework 4.8, Node 22.12 or later and Playwright Chromium. The generator measures Arial, Segoe UI and Calibri from the build machine. Run from the root in Git Bash, reusing `out` and `csc` from above.
+
+```sh
+"$csc" -nologo -optimize+ -platform:x64 -codepage:65001 "-out:$(cygpath -w "$out/GdiMetrics.exe")" "$(cygpath -w "$PWD/tools/GdiMetrics.cs")"
+node tools/build-gdi.cjs "$out/GdiMetrics.exe" "$out/gdi.bin"
+sha256sum "$out/gdi.bin" docs/assets/gdi.bin
+```
+
+The probe passes synthetic glyph and Calibri cluster measurements to Node through a pipe. It measures all ordered pairs of the 345 single characters at each font and size. The generator reads no sentence manifests. The compressed MRG2 asset contains integer advances, pair adjustments, ink weights and quantized corrections to the local Canvas drawing. The build does not package font files or raster templates. Chromium, font revisions and Windows rendering settings can change the measurements. Re-run the three-source tests before replacing the shipped asset.
+
+### Compare GDI latency with v0.5.0
+
+Use the v0.5.1 runner for both pages. Serve a separate copy of the v0.5.0 `docs` directory on port 8001. A tagged archive is enough. With the same layout PNGs as above, run the older page, the newer page twice, then the older page again. Each invocation opens a fresh browser context and runs one blank warm-up. The runner includes UI and automation time after file selection and stops for either a reading or a rejection.
+
+```sh
+mkdir -p "$out/v050"
+git archive v0.5.0 docs | tar -x -C "$out/v050"
+# Start this in another terminal, with the same value of out.
+python -m http.server 8001 --bind 127.0.0.1 --directory "$out/v050/docs"
+```
+
+```sh
+for pass in old1 new1 new2 old2; do
+  site="$url"
+  if [[ "$pass" == old* ]]; then site=http://127.0.0.1:8001/; fi
+  node tests/multiscript.cjs "$site" test all --layout --text-renderer "$out" > "$out/$pass.jsonl" || exit 1
+  python -B tests/score-scripts.py "$out/$pass.jsonl" test --layout || exit 1
+done
+```
+
+Pool the 72 `ms` values per version. Report the median, the 69th sorted value (nearest-rank P95), and the maximum. Keep the rejection counts alongside the timings.
 
 For the [like-for-like timing comparison](../docs/multilingual.md) run both versions with `node tests/multiscript.cjs "$url" test tw,ja,ko,zh,latin` and score the resulting file with `python -B tests/score-scripts.py FILE test --modes tw,ja,ko,zh,latin`. Use a separate server for v0.4. The optional `--v04` flag maps unsupported proportional inputs to monospaced English for diagnostics. Exclude those cases from the shared-mode comparison.
 

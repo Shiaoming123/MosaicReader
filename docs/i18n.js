@@ -1,7 +1,7 @@
 const rows=[
 ['how','原理','原理','How it works','仕組み','작동 원리'],
 ['limits','适用范围','適用範圍','Limits','対応範囲','지원 범위'],
-['release','v0.5 发布说明','v0.5 發行說明','v0.5 release notes','v0.5 リリースノート','v0.5 릴리스 노트'],
+['release','v0.5.1 发布说明','v0.5.1 發行說明','v0.5.1 release notes','v0.5.1 リリースノート','v0.5.1 릴리스 노트'],
 ['titleA','马赛克之下，','馬賽克之下，','Beneath the blocks,','モザイクの下に、','모자이크 아래,'],
 ['titleB','还剩多少信息？','還剩多少資訊？','what remains?','どれだけ情報が残る？','얼마나 남아 있을까요?'],
 ['lead','把候选字重新打码，和截图里的色块逐一比对。识别在浏览器内完成，图片留在你的设备上。','將候選字重新打碼，和截圖裡的色塊逐一比對。辨識在瀏覽器內完成，圖片留在你的裝置上。','Estimate text from pixel blocks, then review each character against the image. Images and fonts stay in this browser.','色のブロックから文字を推定し、元画像と照合します。画像とフォントはこのブラウザー内で処理します。','픽셀 블록으로 글자를 추정하고 원본과 한 글자씩 비교하세요. 이미지와 글꼴은 이 브라우저에서 처리합니다.'],
@@ -40,6 +40,7 @@ const rows=[
 ['private','图片只在当前页面处理','圖片只在目前頁面處理','Images stay in this page','画像はこのページ内で処理','이미지는 이 페이지에서 처리'],
 ['detail','逐行匹配详情','逐行比對詳情','Line matching details','各行の照合詳細','줄별 비교 상세'],
 ['otherReadings','接近的整行候选','接近的整行候選','Similar readings','近い候補','비슷한 후보'],
+['ambiguous','有多个读法几乎一样，展开匹配详情核对','有多個讀法幾乎一樣，展開比對詳情核對','Several readings fit almost equally well. Check line matching details.','ほぼ同じ精度の候補があります。照合詳細で確認してください。','비슷한 후보가 있습니다. 줄별 비교 상세에서 확인하세요.'],
 ['reviewHelp','这些读法与原图的色块很接近。对照原图后再采纳，可撤销。','這些讀法與原圖的色塊很接近。對照原圖後再採用，可復原。','These readings produce similar blocks. Check the image before applying one. You can undo changes.','元画像に近い候補です。画像を確認してから適用してください。変更は取り消せます。','원본과 비슷한 블록을 만드는 후보입니다. 이미지를 확인하고 적용하세요. 변경을 취소할 수 있습니다.'],
 ['useTerms','用自己的词表排序','用自己的詞表排序','Sort by your glossary','用語集で並べ替え','내 단어장으로 정렬'],
 ['termsHelp','每行一个词，区分大小写。只调整现有候选的顺序，返回首页即清空。','每行一個詞，區分大小寫。只調整現有候選的順序，返回首頁就清空。','One term per line, case sensitive. Only reorders existing choices. Going home clears the list.','1 行に 1 語。大文字と小文字を区別し、候補の順序だけを変えます。ホームに戻ると消去されます。','한 줄에 한 단어를 입력하세요. 대소문자를 구분하며 기존 후보의 순서만 바꿉니다. 홈으로 돌아가면 지워집니다.'],

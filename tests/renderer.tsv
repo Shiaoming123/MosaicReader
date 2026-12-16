@@ -1,0 +1,55 @@
+# split	mode	font	size	block	x	y	text
+test	cyrillic	Arial	18	3	0	1	Сегодня не жарко
+test	cyrillic	Arial	21	3	1	0	Ґудзик упав на підлогу
+test	cyrillic	Arial	24	4	1	1	Ключи у меня
+test	cyrillic	Arial	20	4	2	3	Що в тебе в руці?
+test	cyrillic	Arial	23	5	2	1	Урок начнётся в 10
+test	cyrillic	Arial	19	5	3	3	Не забудь про квитки
+test	cyrillic	Segoe UI	22	3	2	2	Пора накрывать на стол
+test	cyrillic	Segoe UI	18	3	0	2	Сьогодні мінус 3
+test	cyrillic	Segoe UI	21	4	3	1	Ещё чашку чая?
+test	cyrillic	Segoe UI	24	4	0	3	Нам сюди не треба
+test	cyrillic	Segoe UI	20	5	4	0	Автобус № 6 ушёл
+test	cyrillic	Segoe UI	23	5	0	2	Ми тут до 17:00
+test	cyrillic	Calibri	19	3	1	1	Не трогай краску!
+test	cyrillic	Calibri	22	3	2	0	Її книжка на столі
+test	cyrillic	Calibri	18	4	1	2	Фильм идёт 2 часа
+test	cyrillic	Calibri	21	4	2	0	Заїдеш по мене?
+test	cyrillic	Calibri	24	5	1	4	Тихо, малыш спит
+test	cyrillic	Calibri	20	5	2	2	Це не моє місце
+test	greek	Arial	20	3	1	2	Δεν έχω ρέστα
+test	greek	Arial	23	3	2	1	Η Μαρία θα αργήσει
+test	greek	Arial	19	4	2	2	Τι ώρα ανοίγετε;
+test	greek	Arial	22	4	3	0	Το κλειδί είναι εδώ
+test	greek	Arial	18	5	3	2	Θέλω 2 εισιτήρια
+test	greek	Arial	21	5	4	4	Μην το ξεχάσεις!
+test	greek	Segoe UI	24	3	0	0	Έλα μετά τις 8
+test	greek	Segoe UI	20	3	1	0	Το φως είναι σβηστό
+test	greek	Segoe UI	23	4	0	2	Μένεις κοντά;
+test	greek	Segoe UI	19	4	1	0	Η σειρά μου τώρα
+test	greek	Segoe UI	22	5	0	1	Το τρένο φτάνει στις 6
+test	greek	Segoe UI	18	5	1	3	Δεν πίνω γάλα
+test	greek	Calibri	21	3	2	2	Χρειάζομαι νερό
+test	greek	Calibri	24	3	0	1	Έφτασα στις 10:20
+test	greek	Calibri	20	4	2	3	Άφησέ το έξω
+test	greek	Calibri	23	4	3	1	Θα πάμε αύριο;
+test	greek	Calibri	19	5	2	0	Βρήκα ένα νόμισμα
+test	greek	Calibri	22	5	3	3	Δεν κάνει κρύο
+test	proportional	Arial	22	3	2	0	No milk today
+test	proportional	Arial	18	3	0	2	Un thé, merci.
+test	proportional	Arial	21	4	3	3	Can we go at 9?
+test	proportional	Arial	24	4	0	1	Kein Zug um 8
+test	proportional	Arial	20	5	4	3	It's too late
+test	proportional	Arial	23	5	0	0	Mañana no puedo
+test	proportional	Segoe UI	19	3	1	1	Turn left in 2 km
+test	proportional	Segoe UI	22	3	2	1	La clé est ici
+test	proportional	Segoe UI	18	4	1	3	Did you call me?
+test	proportional	Segoe UI	21	4	2	1	Nie mam czasu
+test	proportional	Segoe UI	24	5	1	2	Open till 6:30
+test	proportional	Segoe UI	20	5	2	4	Não vi o João
+test	proportional	Calibri	23	3	0	0	No, I'm fine.
+test	proportional	Calibri	19	3	1	2	Ist die Tür zu?
+test	proportional	Calibri	22	4	3	0	Try this one
+test	proportional	Calibri	18	4	0	2	Il tè è pronto
+test	proportional	Calibri	21	5	3	1	We need 3 cups
+test	proportional	Calibri	24	5	4	4	Güneş batıyor

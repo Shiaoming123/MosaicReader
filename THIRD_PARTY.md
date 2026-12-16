@@ -20,6 +20,7 @@ This software is based in part on the work of the FreeType Team. Portions of thi
 - `reader.woff2` is a regular-weight subset of [Noto Sans SC](https://github.com/google/fonts/tree/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/notosanssc) under the [SIL Open Font License 1.1](docs/assets/OFL.txt). Adobe holds the upstream font copyright. The input variable font has SHA-256 `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`. The application uses the CSS alias Reader SC.
 - `inter.woff2` is a Latin and punctuation subset of [Inter Variable](https://github.com/rsms/inter/blob/353b61b9f4430d5f420d56605a6e7993e0941470/docs/font-files/InterVariable.woff2) under the [SIL Open Font License 1.1](docs/assets/inter-license.txt). Original file SHA-256 `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3`.
 - Both subsets are produced by [tests/web-assets.py](tests/web-assets.py). System fonts or local fonts selected by the visitor stay on the visitor's device.
+- `gdi.bin` contains measurements and relative corrections produced by the [Windows calibration tools](tests/README.md#rebuild-the-optional-gdi-calibration) for regular Arial, Segoe UI and Calibri. The browser draws the letters using locally available fonts. The asset contains no font files, outlines or per-character bitmaps.
 
 ## macOS and Linux
 

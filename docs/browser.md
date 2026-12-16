@@ -4,7 +4,7 @@ MosaicReader 网页版在浏览器中分析图片、渲染候选字并重新打�
 
 The web app analyzes images and compares rendered candidates on the device. Automatic parameter estimation and manual controls are available. The measurements below describe a Windows-hosted browser test with public synthetic images. They do not establish accuracy on arbitrary screenshots or on other operating systems.
 
-**v0.5** · [多语种结果、失败样例和计时 / Script results and timing](multilingual.md) · [可选的本机模型 / Optional local model](local-model.md)
+**v0.5.1** · [GDI、CSS 与 Canvas 实测 / Renderer results](gdi.md) · [v0.5.0 多语种结果 / Earlier results](multilingual.md) · [可选的本机模型 / Optional local model](local-model.md)
 
 ## 使用与本地部署 / Use and local hosting
 
@@ -26,6 +26,18 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). A static HTTP server prov
 - **词频与词表**　简体中文默认按单字与相邻字频率辅助排序，可以关闭。若有其他经图像校验的读法，在逐行匹配详情里每行填一个词，按区分大小写的包含关系调整候选顺序。改动需要点击采纳。返回首页清空词表。
 
 Automatic imports search the available fonts and permitted parameters. Manual controls and a local font file can reduce the search or match the original renderer more closely. Click a character to inspect alternatives, apply a correction, or undo it. Simplified Chinese frequency assistance affects ranking, while a separate context suggestion requires explicit application. Search ranges describe implemented controls, not measured accuracy guarantees.
+
+### Windows GDI 截图 / Windows GDI screenshots
+
+选好比例拉丁、俄语与乌克兰语或现代希腊语后，保留字体、字号、色块为「自动」即可。网页逐行比较浏览器和 Windows GDI 的绘制效果，后者需要设备上有对应的 Arial、Segoe UI 或 Calibri 常规字体。支持 18–24 px 字号和 3–5 px 方形均值色块。手动指定字体会缩小搜索范围，自选字体文件使用普通浏览器匹配。
+
+「逐行匹配详情」里的 GDI 表示所用匹配方法。无法从这个标签判定截图来自哪款软件。两种读法有时会产生完全相同的色块。遇到接近的候选，展开详情，结合上下文核对后再决定是否替换。不要用两种渲染方式的误差数值直接比较可信度。
+
+Choose proportional Latin, Russian/Ukrainian or Modern Greek, then leave font, size and block on Auto. Each line can match a browser or calibrated GDI rendering. The GDI path needs the corresponding regular Arial, Segoe UI or Calibri face on the device, 18–24 px type and 3–5 px square mean blocks. A manually selected font restricts the search. User-supplied fonts use the browser path.
+
+The GDI label in **Line matching details** identifies the chosen method. It cannot identify the source application. Different readings can produce identical blocks. Review any alternatives in context. Errors from the two rendering methods use different scales.
+
+The page loads [gdi.bin](assets/gdi.bin) alongside the other static assets and unpacks it locally on first use. Browsers without the necessary decompression API, or with missing or damaged calibration data, retain browser matching. [Rebuild and test the calibration](../tests/README.md#rebuild-the-optional-gdi-calibration).
 
 | 识别文字 / Selected mode | 字号 / Size | 方格边长 / Block | 实际限制 / Limits |
 |---|---:|---:|---|

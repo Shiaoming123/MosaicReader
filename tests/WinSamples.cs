@@ -29,7 +29,7 @@ class WinSamples {
    v=(int)Math.Round(v/(double)(k*k));var c=Color.FromArgb(v,v,v);
    for(int u=0;u<k;u++)for(int t=0;t<k;t++)b.SetPixel(x+t,y+u,c);}
  }
- static void Scripts(string source,string output){
+ static void Scripts(string source,string output,int foreground,int background){
   Directory.CreateDirectory(output);
   string stem=Path.GetFileNameWithoutExtension(source);
   var flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine;
@@ -44,9 +44,10 @@ class WinSamples {
     using(var b=new Bitmap(((bounds.Width+x+k-1)/k+10)*k,((bounds.Height+y+k-1)/k+10)*k)){
      using(var g=Graphics.FromImage(b)){
       CheckFont(g,f,a[2],a[7]);
-      var bg=Color.FromArgb(245,245,245);
+      var bg=Color.FromArgb(background,background,background);
+      var fg=Color.FromArgb(foreground,foreground,foreground);
       g.Clear(bg);
-      TextRenderer.DrawText(g,a[7],f,new Point(k*4+x,k*4+y),Color.FromArgb(32,32,32),bg,flags);
+      TextRenderer.DrawText(g,a[7],f,new Point(k*4+x,k*4+y),fg,bg,flags);
      }
      Pixelate(b,k);
      b.Save(Path.Combine(output,stem+"-"+id+".png"));
@@ -57,7 +58,11 @@ class WinSamples {
   Console.WriteLine("TextRenderer: "+id+" fixtures, checked fonts and glyphs");
  }
  static void Main(string[] args){
-  if(args.Length==3&&args[0]=="--scripts"){Scripts(args[1],args[2]);return;}
+  if(args.Length>0&&args[0]=="--scripts"){
+   if(args.Length!=3&&args.Length!=5)throw new ArgumentException("--scripts manifest.tsv directory [foreground background]");
+   Scripts(args[1],args[2],args.Length==5?byte.Parse(args[3]):32,args.Length==5?byte.Parse(args[4]):245);
+   return;
+  }
   using(var w=new StreamWriter(args[0]+".tsv",false,new UTF8Encoding(false))){
   int i=0;
   foreach(string row in File.ReadAllLines(args[1]+".tsv")){

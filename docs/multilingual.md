@@ -1,6 +1,10 @@
-# MosaicReader v0.5 · 多语种评测 / Multilingual evaluation
+# MosaicReader v0.5.0 · 多语种评测 / Multilingual evaluation
 
 [English README](../README.md) · [中文使用说明](../README.zh-CN.md) · [Run the tests](../tests/README.md) · [Windows cases](../tests/NativeScripts.md)
+
+> 本页保留 v0.5.0 的历史数据。原来网页全部拒识的 36 张 GDI 图，在 v0.5.1 回归时已全部读对。[查看新版本的两轮独立测试与误读](gdi.md)。
+>
+> These are historical v0.5.0 results. v0.5.1 read all 36 previously rejected GDI images on rerun. [See both rounds of independent evaluation and the errors](gdi.md).
 
 **同一句话，绘制方式会改变结果。** 下面把三种来源分开统计。所有测试都在 Windows 上进行。网页使用 Chromium 151.0.7922.34，已选识别文字，字体、字号和网格均设为自动。计分采用第一次输出，未使用词表、模型或人工修改。
 

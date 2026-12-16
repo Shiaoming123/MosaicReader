@@ -36,7 +36,7 @@ MosaicReader estimates text in regularly pixelated screenshots on your device. I
 
 The interface is available in English, 简体中文, 繁體中文, 日本語 and 한국어. Choose the script in the image separately. All modes beyond Simplified Chinese are experimental.
 
-| Recognition mode | Browser v0.5 | Windows v0.5 | macOS / Linux v0.4 |
+| Recognition mode | Browser v0.5.1 | Windows v0.5.0 | macOS / Linux v0.4 |
 |---|:---:|:---:|:---:|
 | Simplified Chinese | ✓ | ✓ | ✓ |
 | Traditional Chinese, Japanese, Korean, monospaced English | ✓ | ✓ | — |
@@ -46,19 +46,27 @@ The browser also checks some East Asian lines containing numbers, Latin letters 
 
 ## How much did it read?
 
-**The same 36 sentences had very different results depending on how they were drawn.** We set aside 12 each for Cyrillic, Modern Greek and proportional Latin, then tested the browser with automatic font, size and grid selection on Windows.
+**The browser now reads Windows GDI text.** v0.5.0 rejected all 36 original TextRenderer samples. [v0.5.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.1) read all 36 on rerun. Across two runs per version the median wait on this set fell from **1,976 to 327 ms**. On the first 54 new GDI sentences the prototype read 49, misread one and rejected four. Those cases helped us fix spacing and joined letters.
 
-| Image source | Exact | No text |
-|---|---:|---:|
-| Chromium CSS | **36/36** | 0 |
-| Chromium Canvas | 35/36 | 1 |
-| Windows GDI | **0/36** | 36 |
+We then froze the matcher and tested **54 more sentences** on Windows in Chromium 151. Each row uses the same 18 Cyrillic, 18 Modern Greek and 18 proportional Latin sentences. Only the script was selected. Font, size, block grid and rendering method were automatic. The median wait on the new GDI images was **404 ms**.
 
-Try these three experimental modes with an original-size browser screenshot first. Windows TextRenderer (GDI) can position and draw letters differently even when the font name matches. A rejection leaves the result empty.
+| Source | Exact lines | Other results |
+|---|---:|---|
+| Windows GDI | 54/54 | None |
+| CSS screenshot | 53/54 | 1 rejected |
+| Canvas | 52/54 | 1 wrong, 1 rejected |
 
-The next table compares exact first readings on separate regression sets. On the 48 Canvas images, 40 use modes shared by both versions. The 32 GDI images cover Traditional Chinese, Japanese, Korean and monospaced English. In both tables, every v0.5 miss was a rejection. [Other tests include wrong readings](docs/multilingual.md).
+These are original-size synthetic images with regular Arial, Segoe UI or Calibri at 18–24 px and 3–5 px square mean blocks. Real screenshots can behave differently. In one Canvas sample, the Ukrainian letter `п` came back as `н`. [See both test rounds, mistakes and timings](docs/gdi.md).
 
-| Browser regression set | v0.4 | v0.5 |
+[Save this GDI sample](docs/assets/gdi-example.png) and open it in [MosaicReader](https://shiaoming123.github.io/MosaicReader/) with **Latin · proportional** selected. Keep the original size. The line details show the chosen method. You can select the `i` in `fi` on its own.
+
+![The web app reading a synthetic Calibri line with automatic GDI matching](docs/assets/gdi-reading.png)
+
+### Earlier browser comparisons
+
+The table below compares v0.4 and v0.5.0 on separate regression sets. Of 48 Canvas images, 40 use modes shared by both versions. The 32 GDI images cover Traditional Chinese, Japanese, Korean and monospaced English. All v0.5.0 misses in this table were rejections.
+
+| Browser regression set | v0.4 | v0.5.0 |
 |---|---:|---:|
 | Canvas · shared modes | 17/40 | **38/40** |
 | GDI · four modes | 27/32 | **31/32** |

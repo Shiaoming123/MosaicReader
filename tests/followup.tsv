@@ -1,0 +1,55 @@
+# split	mode	font	size	block	x	y	text
+test	cyrillic	Arial	20	3	1	2	Вечером будет снег
+test	cyrillic	Arial	18	3	0	2	Запитай у Олени
+test	cyrillic	Arial	23	4	1	2	Ты взял фонарь?
+test	cyrillic	Arial	21	4	2	1	У черзі 4 людини
+test	cyrillic	Arial	19	5	2	2	Хлеб ещё горячий
+test	cyrillic	Arial	24	5	0	0	Я не їм цибулю
+test	cyrillic	Segoe UI	22	3	2	2	Осталось 7 минут
+test	cyrillic	Segoe UI	20	3	1	0	Як твої справи?
+test	cyrillic	Segoe UI	18	4	3	0	Окно не открывай
+test	cyrillic	Segoe UI	23	4	0	3	Вистава о 19:30
+test	cyrillic	Segoe UI	21	5	3	3	Есть место у окна?
+test	cyrillic	Segoe UI	19	5	1	1	Візьми парасольку
+test	cyrillic	Calibri	24	3	0	0	Суббота, 11 утра
+test	cyrillic	Calibri	22	3	2	0	Дякую, усе гаразд!
+test	cyrillic	Calibri	20	4	1	3	До парка 2 км
+test	cyrillic	Calibri	18	4	2	2	Ґанок уже сухий
+test	cyrillic	Calibri	23	5	4	4	Я буду через час
+test	cyrillic	Calibri	21	5	2	3	Цю пісню знаєш?
+test	greek	Arial	23	3	2	0	Δεν θέλω ζάχαρη
+test	greek	Arial	21	3	1	0	Τα μήλα είναι γλυκά
+test	greek	Arial	19	4	2	3	Βρέχει ακόμα;
+test	greek	Arial	24	4	3	2	Θέλεις λίγο ψωμί;
+test	greek	Arial	22	5	3	3	Σήμερα στις 4
+test	greek	Arial	20	5	1	1	Το μαγαζί έκλεισε
+test	greek	Segoe UI	18	3	0	0	Πάμε μια βόλτα!
+test	greek	Segoe UI	23	3	2	1	Η τάξη έχει 18 παιδιά
+test	greek	Segoe UI	21	4	0	1	Το τσάι κρύωσε
+test	greek	Segoe UI	19	4	1	0	Άρχισε το μάθημα;
+test	greek	Segoe UI	24	5	4	4	Κάθισε δίπλα μου
+test	greek	Segoe UI	22	5	2	2	Διάλειμμα 5 λεπτών
+test	greek	Calibri	20	3	1	1	Μας λείπει το αλάτι
+test	greek	Calibri	18	3	0	1	Δεν βρίσκω το στυλό
+test	greek	Calibri	23	4	2	0	Η ώρα είναι 7:40
+test	greek	Calibri	21	4	3	3	Εδώ μένει η Άννα
+test	greek	Calibri	19	5	0	0	Καλό Σαββατοκύριακο!
+test	greek	Calibri	24	5	3	4	Στον κήπο έχει ήλιο
+test	proportional	Arial	19	3	0	1	Rain starts at 4
+test	proportional	Arial	24	3	2	1	Où sont les fleurs ?
+test	proportional	Arial	22	4	3	0	I left it at home
+test	proportional	Arial	20	4	0	3	Faltam 2 minutos
+test	proportional	Arial	18	5	4	4	Hold the door!
+test	proportional	Arial	23	5	2	2	Wir sind gleich da
+test	proportional	Segoe UI	21	3	1	1	Is the soup hot?
+test	proportional	Segoe UI	19	3	0	2	Hay café para dos
+test	proportional	Segoe UI	24	4	1	2	We close at 5:15
+test	proportional	Segoe UI	22	4	2	1	Önce biraz su iç
+test	proportional	Segoe UI	20	5	0	0	Don't wait for me
+test	proportional	Segoe UI	18	5	3	3	Dziś jest ciepło
+test	proportional	Calibri	23	3	2	2	Two more seats
+test	proportional	Calibri	21	3	1	2	À demain, Léa !
+test	proportional	Calibri	19	4	3	1	Page 8 is missing
+test	proportional	Calibri	24	4	0	0	Ho già mangiato
+test	proportional	Calibri	22	5	1	1	The bus is late
+test	proportional	Calibri	20	5	4	0	Máš trochu času?

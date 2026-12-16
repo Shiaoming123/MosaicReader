@@ -4,13 +4,13 @@ v0.5 提供八种浏览器识别模式、五种 Windows 识别模式和五种界
 
 v0.5 adds mixed-width lines and three proportional alphabets in the browser, plus four experimental Windows modes. The [multilingual evaluation](multilingual.md) separates matched and independent renderers. The public site and Windows ZIP remain model-free. A separate Python launcher supports optional, confirmed requests to a loopback Ollama service.
 
-[网页实测 / Web](browser.md) · [桌面实测 / Desktop](evaluation.md) · [挑战集 / Challenge](../tests/challenge.md)
+[v0.5.1 渲染适配实测 / Renderer tests](gdi.md) · [网页实测 / Web](browser.md) · [桌面实测 / Desktop](evaluation.md) · [挑战集 / Challenge](../tests/challenge.md)
 
 ## 先解决哪些误差 / Where to improve first
 
 | 观察 / Finding | 下一步 / Proposed work | 检验 / Validation |
 |---|---|---|
-| 新留的 36 句在 CSS 截图上全部读对，GDI 绘制后网页全部拒识 / 36 CSS matches, 36 GDI rejections | 对比同一字体的整数字宽、字偶距和笔画边缘，先测排版差异 / Measure advance rounding, kerning and ink coverage on identical fonts | 在新句子上同时测 GDI、CSS 和 Canvas，记录误读和拒识 / Check all three sources on fresh sentences, including wrong readings and rejections |
+| v0.5.1 已能匹配三种常规字体的 GDI 文字 / GDI matching covers three regular faces | 分开检验缩放、不同显示设置和更多字体 / Isolate scaling, display settings and other fonts | 用可公开的跨设备样本按来源统计误读、拒识和耗时 / Compare wrong readings, rejections and latency across devices with shareable samples |
 | Windows 与浏览器对小字号黑体有分歧 / Small SimHei glyphs differ | 比较字体栅格、字宽和基线偏移 / Compare rasterization, advances and baseline offsets | 在新生成的句子上按字体、字号报告 CER 和拒识 / Measure CER and rejections on fresh sentences |
 | 有些输入给出通顺的错字 / Plausible text can be wrong | 比较候选间距和整行残差，允许保留空位 / Compare score margins and line residuals, allow abstention | 测未知字体、JPEG、纯色覆盖及相似字的误接受 / Test false accepts on unfamiliar fonts, JPEG, opaque fills and confusable text |
 | 带空格的韩语和比例英文仍有拒识 / Spaced Korean and proportional Latin can be rejected | 分开测单音节、窄字开头和小字号，用独立渲染器复测新字母表 / Isolate short words, narrow initials and small text, then test alphabets across renderers | 冻结新句子，分别报告各语种误读、拒识和耗时 / Use fresh text and report errors, rejections and time per script |

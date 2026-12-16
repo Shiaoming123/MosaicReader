@@ -1,0 +1,7 @@
+*.exe
+*.pdb
+*.log
+*.obj
+.local/
+target/
+__pycache__/

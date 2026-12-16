@@ -45,12 +45,13 @@ partial class Engine {
  }
  string ModelName(int font,int size){return fonts[font].FamilyName+" "+size+" px Skia";}
 #else
- string ModelName(int font,int size){return labels[font%3]+" "+size+" px "+(font>=3?"GDI":"FT");}
+ string ModelName(int font,int size){return labels[font%faces.Length]+" "+size+" px "+(font>=faces.Length?"GDI":"FT");}
  // FreeType 2 Win64 ABI. Read grayscale bitmaps from installed fonts only.
  class Face:IDisposable{
   [DllImport("freetype.dll")]static extern int FT_Init_FreeType(out IntPtr lib);
   [DllImport("freetype.dll")]static extern int FT_New_Face(IntPtr lib,string path,int i,out IntPtr face);
   [DllImport("freetype.dll")]static extern int FT_Set_Pixel_Sizes(IntPtr face,uint x,uint y);
+  [DllImport("freetype.dll")]static extern uint FT_Get_Char_Index(IntPtr face,uint code);
   [DllImport("freetype.dll")]static extern int FT_Load_Char(IntPtr face,uint code,int flags);
   [DllImport("freetype.dll")]static extern int FT_Done_Face(IntPtr face);
   [DllImport("freetype.dll")]static extern int FT_Done_FreeType(IntPtr lib);
@@ -61,7 +62,7 @@ partial class Engine {
   public void Dispose(){if(face!=IntPtr.Zero)FT_Done_Face(face);if(lib!=IntPtr.Zero)FT_Done_FreeType(lib);}
   public int[] Render(char c,int size){
    var a=new int[33*33];
-   if(FT_Load_Char(face,c,4)!=0)return a;
+   if(FT_Get_Char_Index(face,c)==0||FT_Load_Char(face,c,4)!=0)return a;
    var slot=Marshal.ReadIntPtr(face,120);
    int h=Marshal.ReadInt32(slot,104),w=Marshal.ReadInt32(slot,108),pitch=Marshal.ReadInt32(slot,112),x=Marshal.ReadInt32(slot,144),y=size-Marshal.ReadInt32(slot,148);
    var ptr=Marshal.ReadIntPtr(slot,120);int mode=Marshal.ReadByte(slot,130);
@@ -82,11 +83,15 @@ partial class Engine {
   [DllImport("gdi32.dll")]static extern IntPtr CreateDIBSection(IntPtr dc,int[] info,uint usage,out IntPtr data,IntPtr file,uint offset);
   [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]static extern bool ExtTextOut(IntPtr dc,int x,int y,int options,IntPtr rect,string str,int len,int[] advances);
   [DllImport("gdi32.dll")]static extern bool GdiFlush();
+  [DllImport("gdi32.dll",CharSet=CharSet.Unicode,EntryPoint="GetGlyphIndicesW")]static extern uint GetGlyphIndices(IntPtr dc,string chars,int count,ushort[] glyphs,uint flags);
   IntPtr dc,font,bmp,bits,oldF,oldB;
   int shift;byte[] buffer=new byte[32*40*4*128];
-  public WindowsFace(int f,int n){
-   shift=f==0?n/7:0;dc=CreateCompatibleDC(IntPtr.Zero);
-   using(var managed=new Font(new[]{"Microsoft YaHei","SimSun","SimHei"}[f],n,FontStyle.Regular,GraphicsUnit.Pixel))font=managed.ToHfont();
+  public WindowsFace(int f,int n,string family=null){
+   shift=f==0&&family==null?n/7:0;dc=CreateCompatibleDC(IntPtr.Zero);
+   using(var managed=new Font(family??new[]{"Microsoft YaHei","SimSun","SimHei"}[f],n,FontStyle.Regular,GraphicsUnit.Pixel)){
+    if(family!=null&&!string.Equals(managed.FontFamily.GetName(1033),family,StringComparison.OrdinalIgnoreCase)){Dispose();throw new MissingRecognitionFontException(family);}
+    font=managed.ToHfont();
+   }
    bmp=CreateDIBSection(dc,new[]{40,32*128,-40,2097153,0,0,0,0,0,0},0,out bits,IntPtr.Zero,0);
    if(font==IntPtr.Zero||bmp==IntPtr.Zero||dc==IntPtr.Zero){Dispose();throw new Exception("GDI initialization failed");}
    for(int q=0;q<buffer.Length;q++)buffer[q]=255;Marshal.Copy(buffer,0,bits,buffer.Length);oldB=SelectObject(dc,bmp);oldF=SelectObject(dc,font);
@@ -96,7 +101,9 @@ partial class Engine {
     int n=Math.Min(128,output.Length-start);
     ExtTextOut(dc,2,0,0,IntPtr.Zero,chars.Substring(start,n),n,Enumerable.Repeat(32,n).ToArray());
     GdiFlush();Marshal.Copy(bits,buffer,0,buffer.Length);
-    for(int i=0;i<n;i++)output[start+i]=Render(i);
+    var glyphs=new ushort[n];
+    uint status=GetGlyphIndices(dc,chars.Substring(start,n),n,glyphs,1);
+    for(int i=0;i<n;i++)output[start+i]=status==uint.MaxValue||glyphs[i]==ushort.MaxValue?new int[1089]:Render(i);
    }
   }
   int[] Render(int tile){
@@ -109,8 +116,42 @@ partial class Engine {
    return a;}
   public void Dispose(){SelectObject(dc,oldB);SelectObject(dc,oldF);DeleteObject(bmp);DeleteObject(font);DeleteDC(dc);}
  }
- static string[] faces={"msyh.ttc","simsun.ttc","simhei.ttf"};
- static string[] labels={"微软雅黑","宋体","黑体"};
+ string[] faces={"msyh.ttc","simsun.ttc","simhei.ttf"};
+ string[] labels={"微软雅黑","宋体","黑体"};
+#endif
+
+#if !PORTABLE
+ string configuredScript="zh",originalLetters;
+ void ConfigureScript(){
+  if(originalLetters==null)originalLetters=letters;
+  if(RecognitionScript==configuredScript)return;
+  var sb=new System.Text.StringBuilder("，。！？、：；「」『』（）…");
+  if(RecognitionScript=="zh"){letters=originalLetters;faces=new[]{"msyh.ttc","simsun.ttc","simhei.ttf"};labels=new[]{"微软雅黑","宋体","黑体"};}
+  else {
+   if(RecognitionScript=="latin"){
+    sb.Clear();for(int c=32;c<127;c++)sb.Append((char)c);
+    faces=new[]{"consola.ttf","cour.ttf"};labels=new[]{"Consolas","Courier New"};
+   }else if(RecognitionScript=="ko"){
+    sb.Append("이그저것나우리는다한글사람대한국어안녕하세요일시고가에지로도있을수의서들합니다좋오내음날랑해정시다자모이야기오늘날씨도서관편문열않없");
+    for(int c=0xac00;c<=0xd7a3;c++)sb.Append((char)c);
+    faces=new[]{"malgun.ttf"};labels=new[]{"Malgun Gothic"};
+   }else{
+    bool ja=RecognitionScript=="ja";
+    if(!ja&&RecognitionScript!="tw")throw new ArgumentException("Unsupported recognition script");
+    if(ja)sb.Append("日本人大小中年月日時学校公園花手紙私明行桜開扉前後間駅空気雨山川水木金火土言見聞読書犬猫待来出入今毎電車本");
+    if(ja)for(int c=0x3041;c<=0x30fe;c++)sb.Append((char)c);
+    var enc=System.Text.Encoding.GetEncoding(ja?932:950);
+    for(int hi=ja?0x81:0xa4;hi<=(ja?0xea:0xf9);hi++)for(int lo=0x40;lo<=0xfe;lo++){
+     string c=enc.GetString(new byte[]{(byte)hi,(byte)lo});
+     if(c.Length==1&&c[0]>=0x4e00&&c[0]<=0x9fff)sb.Append(c);
+    }
+    faces=ja?new[]{"YuGothM.ttc","msgothic.ttc"}:new[]{"msjh.ttc"};
+    labels=ja?new[]{"Yu Gothic","MS Gothic"}:new[]{"Microsoft JhengHei"};
+   }
+   letters=new string(sb.ToString().Distinct().ToArray());
+  }
+  shapeCache.Clear();configuredScript=RecognitionScript;
+ }
 #endif
  class Band{public int x,y,k,h,w,bg;public int[] values;}
  class Model{
@@ -208,6 +249,14 @@ partial class Engine {
   return result;
  }
 #else
+ bool FontAvailable(int index){
+  if(!File.Exists(FontPath(index)))return false;
+  if(RecognitionScript=="zh")return true;
+  try{using(var font=new Font(labels[index],20,FontStyle.Regular,GraphicsUnit.Pixel))return string.Equals(font.FontFamily.GetName(1033),labels[index],StringComparison.OrdinalIgnoreCase);}catch(ArgumentException){return false;}
+ }
+ void RequireRecognitionFonts(){
+  if(!Enumerable.Range(0,faces.Length).Any(FontAvailable))throw new MissingRecognitionFontException(string.Join(" / ",labels));
+ }
  string FontPath(int f){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),faces[f]);}
  readonly Dictionary<int,int[][]> shapeCache=new Dictionary<int,int[][]>();
  int[][] Shapes(int font,int size,int n){
@@ -218,7 +267,7 @@ partial class Engine {
   lock(shapeCache){if(shapeCache.Count>=16)shapeCache.Clear();shapeCache[key]=result;}
   return result;}
  int[][] MakeShapes(int font,int size,int n){
-  var g=new int[n][];if(font>=3){using(var win=new WindowsFace(font-3,size))win.Batch(letters,g);return g;}using(var face=new Face(FontPath(font),size)){
+  var g=new int[n][];if(font>=faces.Length){using(var win=new WindowsFace(font-faces.Length,size,RecognitionScript=="zh"?null:labels[font-faces.Length]))win.Batch(letters,g);return g;}using(var face=new Face(FontPath(font),size)){
    for(int i=0;i<n;i++)g[i]=face.Render(letters[i],size);}
   return g;}
 #endif
@@ -228,7 +277,7 @@ partial class Engine {
   for(int j=0;j<samples;j++){
    int pos=j*(m.n-1)/(samples-1);
    var s=new Slice(m,pos);double min=1e9;
-   for(int i=0;i<count;i++){double v=s.Score(m.shapes[i],factor,k,min);if(v<min)min=v;}
+   for(int i=0;i<count;i++){if(letters[i]!=' '&&m.shapes[i][1088]==0)continue;double v=s.Score(m.shapes[i],factor,k,min);if(v<min)min=v;}
    sum+=Math.Sqrt(min/s.len);}
   return sum/samples;
  }
@@ -236,31 +285,36 @@ partial class Engine {
   var all=new List<Model>();int k=b.k;
   var tasks=new List<int>();
   for(int size=16;size<=24;size++){
-   int n=(b.w*k)/size;
+   int nominal=RecognitionScript=="latin"?(int)Math.Round(size*.6):size;
+   int n=(b.w*k)/nominal;
    if(size<2*k||size>b.h*k+4||size<(b.h-2)*k-1)continue;
-   if(!Enumerable.Range(Math.Max(2,n-1),3).Any(i=>i>=2&&Math.Abs(b.w*k-i*size-k)<=k+4))continue;
+   if(!Enumerable.Range(Math.Max(2,n-1),3).Any(i=>i>=2&&Math.Abs(b.w*k-i*nominal-k)<=k+(RecognitionScript=="zh"?4:6)))continue;
 #if PORTABLE
    for(int f=0;f<fonts.Count;f++)tasks.Add(f*100+size);
 #else
-   for(int f=0;f<3;f++)if(File.Exists(FontPath(f)))tasks.Add((f+mode)*100+size);
+   for(int f=0;f<faces.Length;f++)if(FontAvailable(f))tasks.Add((f+mode)*100+size);
 #endif
   }
   Parallel.ForEach(tasks,new ParallelOptions{MaxDegreeOfParallelism=4},id=>{
    int f=id/100,size=id%100;
    int advance=size;
 #if !PORTABLE
-   // GDI can round odd pixel sizes to an even full-width advance.
-   if(f>=3)using(var font=new Font(new[]{"Microsoft YaHei","SimSun","SimHei"}[f-3],size,FontStyle.Regular,GraphicsUnit.Pixel))
-   using(var bitmap=new Bitmap(1,1))using(var graphics=Graphics.FromImage(bitmap))
-    advance=TextRenderer.MeasureText(graphics,"国",font,Size.Empty,TextFormatFlags.NoPadding).Width;
+   if(RecognitionScript=="latin")using(var font=new Font(labels[f%faces.Length],size,FontStyle.Regular,GraphicsUnit.Pixel))using(var bmp=new Bitmap(1,1))using(var g=Graphics.FromImage(bmp))advance=TextRenderer.MeasureText(g,"M",font,Size.Empty,TextFormatFlags.NoPadding).Width;
 #endif
-   var shapes=Shapes(f,size,350);var local=new List<Model>();
-   for(int n=Math.Max(2,(b.w*k-2*k-3)/advance);n*advance<=b.w*k+4;n++){
+#if !PORTABLE
+   // GDI can round odd pixel sizes to an even full-width advance.
+   if(f>=faces.Length)using(var font=new Font(labels[f-faces.Length],size,FontStyle.Regular,GraphicsUnit.Pixel))
+   using(var bitmap=new Bitmap(1,1))using(var graphics=Graphics.FromImage(bitmap))
+    advance=TextRenderer.MeasureText(graphics,RecognitionScript=="latin"?"M":RecognitionScript=="ko"?"한":"国",font,Size.Empty,TextFormatFlags.NoPadding).Width;
+#endif
+   int probeCount=Math.Min(350,letters.Length);
+   var shapes=Shapes(f,size,probeCount);var local=new List<Model>();
+   for(int n=Math.Max(2,(b.w*k-2*k-3)/advance);n*advance<=b.w*k+(RecognitionScript=="zh"?4:2*k+4);n++){
     int gap=b.w*k-n*advance;
-    for(int x=Math.Max(-2,gap-k-2);x<=Math.Min(k,gap+2);x++)
-    for(int y=-size/3;y<=b.h*k-size+1;y++){
+    for(int x=Math.Max(RecognitionScript=="zh"?-2:-k-2,gap-k-2);x<=Math.Min(k,gap+(RecognitionScript=="ja"?k+3:2));x++)
+    for(int y=-size/3;y<=b.h*k-size+(RecognitionScript=="zh"?1:7);y++){
      var m=new Model{font=f,size=size,advance=advance,x=x,y=y,n=n,b=b,shapes=shapes,ink=214};
-     m.cost=Rough(m,350,Math.Min(5,n));local.Add(m);}
+     m.cost=Rough(m,probeCount,Math.Min(5,n));local.Add(m);}
    }
    lock(all)all.AddRange(local.OrderBy(m=>m.cost).Take(5));
   });
@@ -271,36 +325,38 @@ partial class Engine {
   var b=m.b;int k=b.k;
   var slices=Enumerable.Range(0,m.n).Select(i=>new Slice(m,i)).ToArray();
   Pick[] path=new Pick[m.n];double[] predicted=new double[b.values.Length];
-  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.advance,grid=k,model=ModelName(m.font,m.size)};
+  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.advance,grid=k,fontIndex=m.font,fontSize=m.size,model=ModelName(m.font,m.size)};
   double sse=0;
   for(int pass=0;pass<2;pass++){
    Array.Clear(predicted,0,predicted.Length);line.options.Clear();line.raw="";
    Pick[] last=null;
    for(int j=0;j<m.n;j++){
     var s=slices[j];int N=64;
-    int[] ids=new int[N+1];double[] best=new double[N+1];double factor=m.ink/(255*k*k);
+    int[] ids=new int[N+1];double[] best=new double[N+1];int used=0;double factor=m.ink/(255*k*k);
     for(int id=0;id<letters.Length;id++){
-     int q=Math.Min(N,id);double max=q==N?best[N-1]:1e12;
+     if(letters[id]!=' '&&m.shapes[id][1088]==0)continue;
+     int q=used;double max=q==N?best[N-1]:1e12;
      double v=s.Score(m.shapes[id],factor,k,max);if(v>=max)continue;
      while(q>0&&v<best[q-1]){ids[q]=ids[q-1];best[q]=best[q-1];q--;}
-     best[q]=v;ids[q]=id;
+     best[q]=v;ids[q]=id;if(used<N)used++;
     }
-    var cur=new Pick[N];bool overlap=j>0&&s.start==slices[j-1].end;
-    for(int i=0;i<N;i++){
+    if(used==0){line.error=double.PositiveInfinity;return line.error;}
+    var cur=new Pick[used];bool overlap=j>0&&s.start==slices[j-1].end;
+    for(int i=0;i<used;i++){
      int id=ids[i];var c=cur[i]=new Pick{id=id,pixels=new double[s.len]};
      for(int z=0;z<s.len;z++){
       double val=c.pixels[z]=s.Sum(m.shapes[id],z)*factor;
       double d=val-b.values[z%b.h*b.w+z/b.h+s.start];c.cost+=d*d;}
-     c.total=c.cost-1.4*Prior(id);if(j==0)continue;
+     c.total=c.cost-(RecognitionScript=="zh"?1.4*Prior(id):0);if(j==0)continue;
      double low=double.MaxValue;
      foreach(var a in last){
-      double cost=a.total-3*Pair(a.id,id);
+      double cost=a.total-(RecognitionScript=="zh"?3*Pair(a.id,id):0);
       if(overlap)for(int r=0;r<b.h;r++){
        double t=b.values[r*b.w+s.start];cost+=2*a.pixels[a.pixels.Length-b.h+r]*c.pixels[r]-t*t;}
       if(cost<low){low=cost;c.prev=a;}
      }c.total+=low;
     }
-    line.options.Add(new string(ids.Take(10).Select(i=>letters[i]).ToArray()));line.raw+=letters[ids[0]];last=cur;
+    line.options.Add(new string(ids.Take(Math.Min(10,used)).Select(i=>letters[i]).ToArray()));line.raw+=letters[ids[0]];last=cur;
    }
    var win=last.OrderBy(c=>c.total).First();
    for(int j=m.n-1;j>=0;j--){
@@ -321,7 +377,7 @@ partial class Engine {
 #else
   // Interleave the most promising FreeType and GDI matches, then the remainder.
   yield return first.Take(1).ToList();
-  var second=Guess(b,3);
+  var second=Guess(b,faces.Length);
   yield return second.Take(1).ToList();
   yield return first.Skip(1).Concat(second.Skip(1)).ToList();
 #endif
@@ -340,14 +396,123 @@ partial class Engine {
   }
   return winner;
  }
+ // A conservative fallback for Hangul words separated by visible blank blocks.
+ // Each word still has to pass the ordinary pixel matcher.
+ Line SpacedHangul(Band b){
+  var existing=ExistingSpacedHangul(b);if(existing!=null)return existing;
+  if(RecognitionScript!="ko"||b.k>6)return null;
+  var ranges=new List<int[]>();int begin=0;
+  for(int col=0;col<b.w;){
+   bool empty=true;for(int r=0;r<b.h;r++)if(b.values[r*b.w+col]>2)empty=false;
+   if(!empty){col++;continue;}
+   int first=col++;while(col<b.w){bool blank=true;for(int r=0;r<b.h;r++)if(b.values[r*b.w+col]>2)blank=false;if(!blank)break;col++;}
+   if(first>begin&&col<b.w){ranges.Add(new[]{begin,first});begin=col;}
+  }
+  ranges.Add(new[]{begin,b.w});if(ranges.Count<2||ranges.Count>16)return null;
+  var pieces=new List<Band>();Line anchor=null;
+  foreach(var range in ranges){
+   int width=range[1]-range[0];
+   var piece=new Band{x=b.x+range[0]*b.k,y=b.y,w=width,h=b.h,k=b.k,bg=b.bg,values=new int[width*b.h]};
+   for(int r=0;r<b.h;r++)Array.Copy(b.values,r*b.w+range[0],piece.values,r*width,width);
+   pieces.Add(piece);if(width*b.k<27||anchor!=null)continue;
+   var candidate=Solve(piece);
+   if(candidate!=null&&candidate.error<1.5&&candidate.fontIndex>=0&&(anchor==null||candidate.error<anchor.error))anchor=candidate;
+  }
+  if(anchor==null)return null;
+  var shapes=Shapes(anchor.fontIndex,anchor.fontSize,letters.Length);
+  var parts=new List<Line>();
+  foreach(var piece in pieces){
+   Line best=null;int span=piece.w*piece.k,advance=anchor.step,k=piece.k;
+   int least=Math.Max(1,(span-2*k-3)/advance),most=Math.Max(least,(span+2*k+advance-1)/advance);
+   for(int count=least;count<=Math.Min(64,most);count++)for(int x=-k-2;x<=k+1;x++){
+    if(x+(count-1)*advance>span-Math.Max(k,advance/2)||x+count*advance<span-2*k)continue;
+    for(int y=anchor.dy-1;y<=anchor.dy+1;y++){
+     var model=new Model{font=anchor.fontIndex,size=anchor.fontSize,advance=advance,x=x,y=y,n=count,b=piece,ink=anchor.ink,shapes=shapes};
+     Line candidate;Fit(model,out candidate);
+     if(candidate.error<2&&(best==null||candidate.error<best.error))best=candidate;
+    }
+   }
+   if(best==null)return null;parts.Add(best);
+  }
+  var joined=JoinHangul(b,parts,true);
+  // This route is only a space recovery path. A continuous line must be
+  // accepted by the ordinary matcher instead.
+  return joined!=null&&joined.text.IndexOf(' ')>=0?joined:null;
+ }
+ Line ExistingSpacedHangul(Band b){
+  if(RecognitionScript!="ko"||b.k>6)return null;
+  var ranges=new List<int[]>();int begin=0;
+  for(int col=0;col<b.w;){
+   bool empty=true;for(int r=0;r<b.h;r++)if(b.values[r*b.w+col]>2){empty=false;break;}
+   if(!empty){col++;continue;}
+   int first=col++;
+   while(col<b.w){bool blank=true;for(int r=0;r<b.h;r++)if(b.values[r*b.w+col]>2){blank=false;break;}if(!blank)break;col++;}
+   if(col-first>=1&&first>begin&&col<b.w){ranges.Add(new[]{begin,first});begin=col;}
+  }
+  ranges.Add(new[]{begin,b.w});if(ranges.Count<2||ranges.Count>8)return null;
+  var parts=new List<Line>();
+  foreach(var range in ranges){
+   int width=range[1]-range[0];if(width*b.k<27)return null;
+   var piece=new Band{x=b.x+range[0]*b.k,y=b.y,w=width,h=b.h,k=b.k,bg=b.bg,values=new int[width*b.h]};
+   for(int r=0;r<b.h;r++)Array.Copy(b.values,r*b.w+range[0],piece.values,r*width,width);
+   var line=Solve(piece);if(line==null||line.error>=2)return null;
+   if(parts.Count>0&&line.step!=parts[0].step)return null;
+   parts.Add(line);
+  }
+  return JoinHangul(b,parts,false);
+ }
+ Line JoinHangul(Band b,List<Line> parts,bool adjacent){
+  var joined=new Line{x=parts[0].x,y=b.y,rows=b.h,bg=b.bg,grid=b.k,step=parts[0].step,fontIndex=parts[0].fontIndex,fontSize=parts[0].fontSize,model=parts[0].model};
+  var offsets=new List<int>();double squares=0;int cells=0;
+  for(int i=0;i<parts.Count;i++){
+   var line=parts[i];
+   if(i>0){
+    int end=parts[i-1].x+parts[i-1].n*parts[i-1].step;
+    int gap=line.x-end;
+    if(gap<(adjacent?-1:2)||gap>joined.step*2)return null;
+    if(gap>=2){offsets.Add(end-joined.x);joined.text+=" ";joined.raw+=" ";joined.options.Add(" ");}
+    else if(!adjacent)return null;
+   }
+   for(int j=0;j<line.n;j++)offsets.Add(line.x+j*line.step-joined.x);
+   joined.text+=line.text;joined.raw+=line.raw;joined.options.AddRange(line.options);
+   int count=line.n;squares+=line.error*line.error*count;cells+=count;
+  }
+  var last=parts[parts.Count-1];offsets.Add(last.x+last.n*last.step-joined.x);
+  joined.n=joined.text.Length;joined.offsets=offsets.ToArray();joined.error=Math.Sqrt(squares/Math.Max(1,cells));joined.dy=parts[0].dy;joined.ink=parts[0].ink;
+#if !PORTABLE
+  if(!VerifySpaced(b,joined))return null;
+#endif
+  joined.detail="Experimental spaced Hangul / 한글 띄어쓰기 실험"+Environment.NewLine;return joined;
+ }
+#if !PORTABLE
+ bool VerifySpaced(Band b,Line line){
+  int size=line.fontSize;if(size<1)return false;
+  int width=b.w*b.k+80,height=b.h*b.k+64;
+  using(var image=new Bitmap(width,height))
+  using(var graphics=Graphics.FromImage(image))
+  using(var font=new Font("Malgun Gothic",size,FontStyle.Regular,GraphicsUnit.Pixel)){
+   graphics.Clear(System.Drawing.Color.White);
+   TextRenderer.DrawText(graphics,line.text,font,new System.Drawing.Point(32+line.x-b.x,24+line.dy),System.Drawing.Color.Black,System.Drawing.Color.White,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
+   double error=0;for(int r=0;r<b.h;r++)for(int c=0;c<b.w;c++){
+    int sum=0;for(int y=0;y<b.k;y++)for(int x=0;x<b.k;x++)sum+=255-image.GetPixel(32+c*b.k+x,24+r*b.k+y).G;
+    double predicted=sum*line.ink/(255.0*b.k*b.k),delta=predicted-b.values[r*b.w+c];error+=delta*delta;
+   }
+   double rms=Math.Sqrt(error/b.values.Length);if(rms>2)return false;line.error=rms;return true;
+  }
+ }
+#endif
  public List<Line> Run(Bitmap bitmap,int size=7){
+#if !PORTABLE
+  ConfigureScript();RequireRecognitionFonts();
+#endif
   var p=new Pixels(bitmap);int k=Grid(p);
 #if PORTABLE
+  if(RecognitionScript!="zh")throw new NotSupportedException("This desktop build supports Simplified Chinese recognition only.");
   if(k<3||k>8)return new List<Line>();
 #else
   if(k==0)return new List<Line>();
   if(k<3||k>8)return new List<Line>{new Line{coarse=true,text="色块过大，无法可靠区分文字。"}};
-  var legacy=k==7?Legacy(bitmap,7):new List<Line>();
+  var legacy=RecognitionScript=="zh"&&k==7?Legacy(bitmap,7):new List<Line>();
   if(legacy.Count>0&&legacy.All(l=>!l.coarse&&l.error<3.6))return legacy;
 #endif
   var bands=Bands(p,k);
@@ -355,6 +520,7 @@ partial class Engine {
   var found=new List<Line>();
   foreach(var band in bands){
    var l=Solve(band);
+   if(l==null||l.error>=3)l=SpacedHangul(band);
    if(l!=null&&l.error<3)found.Add(l);
   }
   if(found.Count==0)return new List<Line>();

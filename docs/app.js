@@ -2,6 +2,8 @@ import {locales} from './i18n.js';
 import {sculpture} from './art.js';
 import {exhibit} from './exhibit.js';
 import {green,drawSample,imageFile,snapshot,viewer} from './image.js';
+import {fontFamilies,variableWidth} from './fonts.js';
+import {createReview} from './review.js';
 
 const $=id=>document.getElementById(id);
 const all=q=>document.querySelectorAll(q);
@@ -18,16 +20,32 @@ function toast(key){
   toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
 }
 
-let source,region,sample=false,block=6,customName='',fontJob=0;
+let source,region,sample=false,block=6,customName='',fontJob=0,frequency=true;
 let seq=0,active=0,openId=0,worker,failure,prepared=false,pending=false,started;
 let rows=[],selected=null,edits=[],problem='',progress,elapsed=0,missed=0,choosing=false,script;
-const fonts={
-  zh:['Microsoft YaHei','SimSun','SimHei','Reader SC','PingFang SC','sans-serif','serif'],
-  tw:['Microsoft JhengHei','PMingLiU','PingFang TC','sans-serif','serif'],
-  ja:['Yu Gothic','MS Gothic','Hiragino Sans','sans-serif','serif'],
-  ko:['Malgun Gothic','Apple SD Gothic Neo','sans-serif','serif'],
-  latin:['Consolas','Courier New','monospace']
+const alphabetic=lang=>lang==='latin'||variableWidth(lang);
+const samples={
+  zh:{text:'马赛克真的能遮住文字吗',font:'"Reader SC"',size:24},
+  tw:{text:'這裡的風景真漂亮',font:'"Microsoft JhengHei","PingFang TC",sans-serif',size:22},
+  ja:{text:'明日は何時に会いますか',font:'"Yu Gothic","Hiragino Sans",sans-serif',size:22},
+  ko:{text:'내일 오후에 만나요',font:'"Malgun Gothic","Apple SD Gothic Neo",sans-serif',size:22},
+  latin:{text:'See you at 10:30',font:'Consolas,"Courier New",monospace',size:22},
+  proportional:{text:'Coffee at the café?',font:'Arial,sans-serif',size:22},
+  cyrillic:{text:'Встреча в пять часов',font:'Arial,sans-serif',size:22},
+  greek:{text:'Καλημέρα κόσμε!',font:'Arial,sans-serif',size:22}
 };
+function updateSample(){
+  const lang=$('firstScript').value,example=samples[lang];
+  const sizes=lang==='zh'?[4,6,8]:[3,4,5];
+  if(!sizes.includes(block))block=sizes[1];
+  all('[data-k]').forEach((button,i)=>{
+    button.dataset.k=sizes[i];
+    button.textContent=sizes[i]+' px';
+    button.setAttribute('aria-pressed',String(sizes[i]===block));
+  });
+  $('clean').setAttribute('aria-label',t('synthetic')+' '+example.text);
+  drawSample($('clean'),$('mosaic'),block,example);
+}
 function list(field,items,current){
   const input=$(field);
   input.replaceChildren();
@@ -37,22 +55,28 @@ function list(field,items,current){
 }
 function controls(){
   const lang=$('script').value;
-  const options=[['auto',t('auto')],...fonts[lang].map(f=>[f,f])];
+  const options=[['auto',t('auto')],...fontFamilies[lang].map(f=>[f,f])];
   if(customName)options.push(['local',t('tryLocal')]);
   options.push(['file',t('local')]);
   list('font',options,$('font').value);
   const range=(a,b)=>[['0',t('auto')],...Array.from({length:b-a+1},(_,i)=>[String(a+i),(a+i)+' px'])];
-  list('size',lang==='latin'?range(18,24):range(15,26),$('size').value);
-  list('block',range(3,lang==='latin'?5:8),$('block').value);
+  list('size',alphabetic(lang)?range(18,24):range(15,26),$('size').value);
+  list('block',range(3,lang==='latin'?6:variableWidth(lang)?5:8),$('block').value);
   $('prior').disabled=lang!=='zh';
+  $('prior').checked=lang==='zh'&&frequency;
 }
+$('prior').onchange=()=>{frequency=$('prior').checked;};
 function translate(){
   $('locale').value=document.documentElement.lang=locale;
+  const scripts=[['zh','简体中文'],['tw','繁體中文 β'],['ja','日本語 β'],['ko','한국어 β'],
+    ['proportional',t('proportional')+' β'],['latin',t('mono')+' β'],
+    ['cyrillic',t('cyrillic')+' β'],['greek',t('greek')+' β']];
+  for(const id of ['script','firstScript'])list(id,scripts,$(id).value||'zh');
   document.title='MosaicReader · '+t('titleA')+(locale==='en'?' ':'')+t('titleB');
   for(const el of all('[data-t]'))el.textContent=t(el.dataset.t);
   $('slider').setAttribute('aria-label',t('slide'));
   document.querySelector('.stepper').setAttribute('aria-label',t('block'));
-  $('clean').setAttribute('aria-label',t('synthetic')+' 马赛克真的能遮住文字吗');
+  $('clean').setAttribute('aria-label',t('synthetic')+' '+samples[$('firstScript').value].text);
   controls();render();status();gallery.translate();
 }
 $('locale').onchange=()=>{
@@ -60,7 +84,10 @@ $('locale').onchange=()=>{
   try{localStorage.setItem('mr-language',locale);}catch{}
   translate();
 };
-$('script').onchange=()=>{controls();$('font').value='auto';};
+$('script').onchange=()=>{
+  $('firstScript').value=$('script').value;
+  controls();$('font').value='auto';
+};
 $('font').onchange=()=>{
   if($('font').value==='file'){
     $('font').value=customName?'local':'auto';$('chooseFont').click();
@@ -80,7 +107,8 @@ $('chooseFont').onchange=async e=>{
 
 const view=viewer($('preview'),p=>{
   for(const [i,r] of rows.entries()){
-    const j=Math.floor((p.x-r.x)/r.step);
+    const dx=p.x-r.x;
+    const j=r.offsets?r.offsets.findIndex((start,j)=>dx>=start&&dx<r.offsets[j+1]):Math.floor(dx/r.step);
     if(p.y>=r.y&&p.y<r.y+r.height&&j>=0&&j<r.chars.length){select(i,j,true);break;}
   }
 },crop=>{if(allow()){region=crop;view.crop(crop);run();}});
@@ -93,7 +121,8 @@ $('zoom').onclick=()=>view.fit();
 $('plus').onclick=()=>view.zoom(1.4);
 $('minus').onclick=()=>view.zoom(1/1.4);
 
-function dirty(){return rows.some(r=>r.chars.join('')!==r.text);}
+const review=createReview(t,applyLine);
+function dirty(){return rows.some(r=>r.chars.join('')!==r.reference.text);}
 function allow(){return !dirty()||confirm(t('lost'));}
 function hint(r,j){
   if(!r.hints?.[j])return null;
@@ -102,13 +131,14 @@ function hint(r,j){
 }
 function select(i,j,scroll=false){
   if(!rows[i])return;
-  selected=[i,j];$('edit').value='';
+  selected=[i,j];clearEdit();
   const r=rows[i];
   const node=$('result').children[i].children[j];
   $('result').querySelector('.selected')?.classList.remove('selected');
   node.classList.add('selected');
   if(scroll)node.scrollIntoView({block:'nearest',inline:'nearest'});
-  view.select({x:r.x+j*r.step,y:r.y,width:r.step,height:r.height});
+  const left=r.offsets?.[j]??j*r.step,right=r.offsets?.[j+1]??(j+1)*r.step;
+  view.select({x:r.x+left,y:r.y,width:right-left,height:r.height});
   $('pos').textContent=(i+1)+' / '+(j+1);
   const suggestion=hint(r,j);
   const advice=$('suggestion');
@@ -128,13 +158,14 @@ function select(i,j,scroll=false){
 }
 function render(){
   const list=$('result');
-  list.classList.toggle('latin',script==='latin');
+  list.classList.toggle('latin',alphabetic(script));
   const scrollY=list.scrollTop;
   list.replaceChildren();$('rows').replaceChildren();
   $('proof').hidden=$('meta').hidden=!rows.length;
   $('candidates').replaceChildren();
-  $('suggestion').textContent='';$('suggestion').onclick=null;$('edit').value='';
+  $('suggestion').textContent='';$('suggestion').onclick=null;clearEdit();
   $('copy').disabled=!rows.length;$('undo').disabled=!edits.length;
+  review.show(rows);
   if(!rows.length){view.select(null);return;}
 
   rows.forEach((r,i)=>{
@@ -142,7 +173,7 @@ function render(){
     r.chars.forEach((c,j)=>{
       const b=make('button',c===' '?'\u00a0':c);
       if(c===' ')b.setAttribute('aria-label',t('blank'));
-      b.classList.toggle('changed',c!==r.text[j]);
+      b.classList.toggle('changed',c!==r.reference.text[j]);
       const suggestion=hint(r,j);
       if(suggestion){b.classList.add('hint');b.title=t('suggest')+' · '+suggestion;}
       b.onclick=()=>select(i,j);
@@ -151,24 +182,55 @@ function render(){
     list.append(line);
     const model=(r.font==='Reader Local'?t('tryLocal'):r.font)+' '+r.size+' px';
     $('rows').append(make('p',[
-      (i+1)+'. '+model,r.k+' × '+r.k+' px',t('error')+' '+r.error.toFixed(2),
-      t('original')+' '+r.text
+      (i+1)+'. '+model,r.k+' × '+r.k+' px',t('error')+' '+r.reference.error.toFixed(2),
+      t('original')+' '+r.reference.text
     ].join('   ·   ')));
   });
   select(...(selected||[0,0]));
   list.scrollTop=scrollY;
 }
+function applyLine(i,row,choice){
+  if(rows[i]!==row||row.chars.join('')!==row.reference.text||!row.alternatives.includes(choice))return;
+  edits.push({i,previous:row,selection:selected});
+  const chars=[...choice.text],offsets=choice.offsets||row.offsets;
+  const options=choice.offsets?chars.map(c=>[c]):row.options;
+  rows[i]={...row,...choice,chars,options,hints:[],offsets,width:offsets?.at(-1)??row.width};
+  selected=[i,Math.max(0,chars.findIndex((c,j)=>c!==row.chars[j]))];
+  render();status();
+  $('result').children[i].children[selected[1]].focus();
+}
+function clearEdit(){
+  $('edit').value='';
+  clearEditError();
+}
+function clearEditError(){
+  $('editError').hidden=true;
+  $('edit').removeAttribute('aria-invalid');
+}
+$('edit').oninput=clearEditError;
 function replace(c){
-  if(!selected||!c||[...c].length!==1||/[\u0000-\u001f\u007f]/u.test(c))return;
+  if(!selected||!c)return;
   const [i,j]=selected,old=rows[i].chars[j];
   if(old===c)return;
   edits.push({i,j,old});rows[i].chars[j]=c;render();status();
 }
-$('change').onsubmit=e=>{e.preventDefault();replace($('edit').value);};
+$('change').onsubmit=e=>{
+  e.preventDefault();
+  const input=$('edit'),c=input.value.normalize('NFC');
+  if([...c].length!==1||/[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(c)){
+    $('editError').hidden=false;
+    input.setAttribute('aria-invalid','true');
+    input.focus();input.select();
+    return;
+  }
+  replace(c);
+};
 $('undo').onclick=()=>{
   const item=edits.pop();if(!item)return;
   const {i,j,old}=item;
-  rows[i].chars[j]=old;selected=[i,j];render();status();
+  if(item.previous){rows[i]=item.previous;selected=item.selection;}
+  else{rows[i].chars[j]=old;selected=[i,j];}
+  render();status();
 };
 $('copy').onclick=async()=>{
   const value=rows.map(r=>r.chars.join('')).join('\n');
@@ -244,8 +306,15 @@ function receive({data}){
   if(type==='progress'){progress=data;status();return;}
   pending=false;elapsed=Math.round(performance.now()-started);
   if(type==='done'){
-    rows=data.lines.map(r=>({...r,x:r.x+(region?.x||0),y:r.y+(region?.y||0),chars:[...r.text]}));
+    rows=data.lines.map(r=>{
+      const dx=region?.x||0,dy=region?.y||0;
+      const alternatives=(r.alternatives||[]).map(v=>v.x===undefined?v:{...v,x:v.x+dx});
+      const reference={...r,x:r.x+dx,y:r.y+dy,alternatives};
+      return {...reference,reference,chars:[...r.text]};
+    });
     missed=data.missed;render();
+  }else if(data.code==='uncertain'&&variableWidth(script)){
+    problem='layoutMismatch';
   }else problem=Object.hasOwn(locales.en,data.code)?data.code:'uncertain';
   status();
 }
@@ -279,13 +348,13 @@ async function boot(){
 
 function open(image,isSample,automatic=false){
   if(fontJob){toast('loading');return;}
-  const wasSample=sample;
+  const wasSample=sample,fromHome=$('desk').hidden;
   stop();source=image;region=null;sample=isSample;
   $('intro').hidden=true;$('desk').hidden=false;
-  if(automatic||isSample||script===undefined||wasSample){
-    $('script').value='zh';controls();
-    $('font').value=isSample?'Reader SC':'auto';
-    $('size').value=$('block').value='0';$('prior').checked=true;
+  if(automatic||isSample||fromHome||wasSample){
+    $('script').value=automatic?'zh':$('firstScript').value;controls();
+    $('font').value=isSample&&$('script').value==='zh'?'Reader SC':'auto';
+    $('size').value=$('block').value='0';
   }
   view.open(image);
   window.scrollTo({top:0,behavior:'instant'});run();
@@ -299,8 +368,9 @@ async function accept(file){
 }
 function back(){
   if(!allow())return;
-  openId++;stop();clearResults();choose(false);source=null;region=null;
+  openId++;stop();clearResults();review.reset();choose(false);source=null;region=null;
   view.open(null);$('desk').hidden=true;$('intro').hidden=false;
+  updateSample();
   window.scrollTo({top:0,behavior:'instant'});
 }
 $('back').onclick=back;
@@ -333,10 +403,11 @@ document.addEventListener('drop',e=>{
   if(e.dataTransfer.files[0])accept(e.dataTransfer.files[0]);
 });
 document.addEventListener('keydown',e=>{
+  if($('modelDialog').open)return;
   if(e.key==='Escape'){
     if(choosing)choose(false);else if(pending)$('cancel').click();
   }
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.target.matches('input,select,textarea'))return;
   if(selected&&$('result').contains(e.target)&&['ArrowLeft','ArrowRight'].includes(e.key)){
     e.preventDefault();
     const [i,j]=selected,newIndex=j+(e.key==='ArrowRight'?1:-1);
@@ -355,16 +426,16 @@ const gallery=exhibit(t,image=>{
 });
 const sampleReady=boot().then(loaded=>{
   if(!loaded)return false;
-  drawSample($('clean'),$('mosaic'),block);gallery.ready();return true;
+  updateSample();gallery.ready();return true;
 }).catch(()=>{toast('assets');return false;});
 for(const btn of all('.demo'))btn.onclick=async()=>{
   const id=++openId;
   if(await sampleReady && id===openId && allow())open(snapshot($('mosaic')),true);
 };
+$('firstScript').onchange=async()=>{block=$('firstScript').value==='zh'?6:4;if(await sampleReady)updateSample();};
 for(const btn of all('[data-k]'))btn.onclick=async()=>{
   block=+btn.dataset.k;
-  for(const item of all('[data-k]'))item.setAttribute('aria-pressed',String(btn===item));
-  if(await sampleReady)drawSample($('clean'),$('mosaic'),block);
+  if(await sampleReady)updateSample();
 };
 $('slider').oninput=e=>document.querySelector('.reveal').style.setProperty('--cut',e.target.value+'%');
 

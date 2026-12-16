@@ -1,0 +1,37 @@
+# split	mode	font	size	block	x	y	text
+test	cyrillic	Arial	18	3	1	0	Кофе уже остыл
+test	cyrillic	Segoe UI	22	4	0	3	Маємо 5 хвилин
+test	cyrillic	Calibri	24	5	3	2	Где лежит зарядка?
+test	cyrillic	Arial	20	4	2	1	Це твоє пальто?
+test	cyrillic	Segoe UI	23	5	4	0	Снег ещё идёт
+test	cyrillic	Calibri	19	3	2	1	Іду повз школу
+test	cyrillic	Arial	22	5	0	4	Мост откроют в 9
+test	cyrillic	Segoe UI	21	3	0	2	Зустрінемось у парку
+test	cyrillic	Calibri	20	4	3	2	Я вернусь к ужину
+test	cyrillic	Arial	23	3	1	1	Дякую за лист!
+test	cyrillic	Segoe UI	19	4	1	0	Магазин за углом
+test	cyrillic	Calibri	21	5	2	3	Потяг їде на південь
+test	greek	Calibri	20	4	1	2	Ήπια έναν καφέ
+test	greek	Arial	23	5	2	0	Ο ήλιος έδυσε
+test	greek	Segoe UI	19	3	2	2	Πού άφησα το βιβλίο;
+test	greek	Calibri	22	5	4	1	Ραντεβού στις 5
+test	greek	Arial	21	3	0	1	Ίσως βρέξει αύριο
+test	greek	Segoe UI	18	4	3	0	Το νερό είναι κρύο
+test	greek	Calibri	22	3	1	0	Καλή διαδρομή!
+test	greek	Arial	20	4	2	3	Μένω στον τρίτο όροφο
+test	greek	Segoe UI	24	5	0	4	Έχεις δύο λεπτά;
+test	greek	Calibri	19	4	0	1	Βλέπω τη θάλασσα
+test	greek	Arial	23	5	1	3	Το λεωφορείο 12
+test	greek	Segoe UI	21	3	0	2	Η πόρτα έκλεισε
+test	proportional	Segoe UI	23	5	1	4	Va-t-il pleuvoir ?
+test	proportional	Calibri	18	3	0	2	El pan está listo
+test	proportional	Arial	21	4	3	1	Ich warte am See
+test	proportional	Segoe UI	20	3	2	1	Gökyüzü çok mavi
+test	proportional	Calibri	22	4	1	0	O café já fechou
+test	proportional	Arial	24	5	4	2	Pociąg odjeżdża o 7
+test	proportional	Segoe UI	19	4	0	2	La finestra è aperta
+test	proportional	Calibri	22	5	2	0	Five stops to go
+test	proportional	Arial	21	3	1	0	Kde jsou klíče?
+test	proportional	Segoe UI	23	5	3	1	Hasta las 9:30
+test	proportional	Calibri	20	3	1	1	Grüße aus Köln!
+test	proportional	Arial	19	4	2	3	Vi ses på fredag

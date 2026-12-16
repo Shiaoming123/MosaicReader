@@ -14,10 +14,13 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
+class MissingRecognitionFontException:IOException {public MissingRecognitionFontException(string families):base(families){}}
 class Line {
  public int grid=7,step=21; public string model="微软雅黑 21 px";
  public int x,y,n,bg,rows,dx,dy,ink; public bool coarse=false;
  public int[][] tiles,observed;
+ public int[] offsets;
+ public int fontIndex=-1,fontSize;
  public string text="",raw="",detail="";
  public double error;
  public List<string> options=new List<string>();
@@ -88,6 +91,7 @@ class Pixels {
 #endif
 }
 partial class Engine{
+ public string RecognitionScript="zh";
  public string letters;public int[] freq=new int[65536];Dictionary<int,int> pairs=new Dictionary<int,int>();
  public Engine(){
  using(var r=new BinaryReader(typeof(Engine).Assembly.GetManifestResourceStream("words.bin"))){

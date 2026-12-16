@@ -17,9 +17,10 @@ static class I18n {
  public static string FontName{get{return Language=="ja"?"Yu Gothic UI":Language=="ko"?"Malgun Gothic":Language=="zh-TW"?"Microsoft JhengHei UI":"Microsoft YaHei UI";}}
  static Dictionary<string,string[]> extra=new Dictionary<string,string[]>();
  static void Add(string key,string tw,string ja,string ko){extra[key]=new[]{tw,ja,ko};}
- static I18n(){Init();}
+ static I18n(){Init();Add("缺少识别字体","缺少辨識字型","認識用フォントが見つかりません","인식용 글꼴이 없습니다");}
 
  static readonly Dictionary<string,string> en=new Dictionary<string,string>{
+ {"缺少识别字体","Recognition font is missing"},
  {"MosaicReader   ·   离线文字识别","MosaicReader   ·   Offline text recovery"},
  {"打开图片","Open image"},{"粘贴图片","Paste image"},{"使用说明","Help"},{"清空","Clear"},{"已清空","Cleared"},
  {"复制全文","Copy text"},{"撤销","Undo"},{"还原","Reset"},{"适应","Fit"},{"匹配详情","Details"},{"替换","Replace"},{"输入替换字","Replacement character"},
@@ -56,7 +57,7 @@ static class I18n {
  }
  string result;if(en.TryGetValue(value,out result))return result;
 
- result=value.Replace("部分行未识别","Some lines missing").Replace("微软雅黑","Microsoft YaHei").Replace("宋体","SimSun").Replace("黑体","SimHei")
+ result=value.Replace("缺少识别字体","Recognition font is missing").Replace("部分行未识别","Some lines missing").Replace("微软雅黑","Microsoft YaHei").Replace("宋体","SimSun").Replace("黑体","SimHei")
  .Replace("    ·    已修订","    ·    edited").Replace("    ·    小点表示像素首选不同","    ·    dot = different pixel-first choice")
  .Replace("   ·   误差较大，请核对","   ·   high error, please check").Replace("   ·   结果为推测","   ·   estimated text")
  .Replace(" 行   ·   "," lines   ·   ").Replace(" 字位   ·   "," chars   ·   ");

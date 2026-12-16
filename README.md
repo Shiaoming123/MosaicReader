@@ -2,11 +2,11 @@
 
 # MosaicReader
 
-[![Try in browser](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows preview v0.4.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) [![Desktop builds](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 license](docs/badges/license.svg)](LICENSE)
+[![Try in browser](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows preview v0.5.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) [![Desktop builds](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 license](docs/badges/license.svg)](LICENSE)
 
 **Pixelate the candidates. Compare them with the screenshot.**
 
-[Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
+[Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
 
 English · [简体中文](README.zh-CN.md)
 
@@ -23,18 +23,52 @@ MosaicReader estimates text in regularly pixelated screenshots on your device. I
 | Version | Best for | Requirements |
 |---|---|---|
 | [Web app](https://shiaoming123.github.io/MosaicReader/) | Trying a sample, cropping a region, choosing a local font or block size | A current browser. No account or API key |
-| [Windows x64 · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | Offline work with common Chinese fonts on Windows | Extract the 1.53 MiB ZIP. Keep `freetype.dll` beside the executable |
+| [Windows x64 · v0.5.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) | Five offline recognition modes with Windows fonts | Extract the 1.53 MiB ZIP. Keep `freetype.dll` beside the executable |
 | [macOS / Linux · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | Chinese text using local system fonts | Choose ARM64 or x64. The runtime is included |
 
-1. Open the [interactive sample](https://shiaoming123.github.io/MosaicReader/#demo). Switch between 4, 6 and 8 px blocks. Drag the divider to reveal the known source text.
-2. Select **Analyze this image** to run recognition on the pixelated canvas. The sample preselects its font and searches for size and grid. For your own images, start with an original-size PNG.
-3. Click a character in the result. The viewer highlights the corresponding blocks beside a list of alternatives. The screenshot below shows 修. If an image is rejected, crop to a single line or choose the original font.
+1. Choose **Text script** on the [home page](https://shiaoming123.github.io/MosaicReader/). Try Japanese for the example below. Drop an original-size PNG or use the [sample slider](https://shiaoming123.github.io/MosaicReader/#demo) to compare three block sizes.
+2. Select **Analyze this image** to run the matcher on the pixelated canvas. Only the Simplified Chinese demo preselects its font. If an image is rejected, crop to one line or select a matching font.
+3. Click a character to locate its blocks and review alternatives. Here the digits in `出発は12時です` use less space than the surrounding characters. Selecting 時 still highlights the right part of the image.
 
-[![Browser review screen with matching regions and alternative characters](docs/assets/workspace-en.png)](https://shiaoming123.github.io/MosaicReader/#case-06)
+[![Japanese sentence with two half-width digits and the selected character 時](docs/assets/mixed-en.png)](https://shiaoming123.github.io/MosaicReader/)
 
-The web app and all v0.4 desktop builds offer English, 简体中文, 繁體中文, 日本語 and 한국어 interfaces. **Recognition focuses on Simplified Chinese.** Experimental browser modes cover Traditional Chinese, Japanese, Korean and monospaced English. Coverage varies by script.
+## Which text can it read?
+
+The interface is available in English, 简体中文, 繁體中文, 日本語 and 한국어. Choose the script in the image separately. All modes beyond Simplified Chinese are experimental.
+
+| Recognition mode | Browser v0.5 | Windows v0.5 | macOS / Linux v0.4 |
+|---|:---:|:---:|:---:|
+| Simplified Chinese | ✓ | ✓ | ✓ |
+| Traditional Chinese, Japanese, Korean, monospaced English | ✓ | ✓ | — |
+| Proportional Latin with selected accents, Russian / Ukrainian, Modern Greek | ✓ | — | — |
+
+The browser also checks some East Asian lines containing numbers, Latin letters and spaces. It needs a matching font on your device. When several readings fit, open **Line matching details** to compare them. Enter one term per line to bring matching alternatives to the top. Only a click changes the text. You can undo a whole line or a single character.
 
 ## How much did it read?
+
+**The same 36 sentences had very different results depending on how they were drawn.** We set aside 12 each for Cyrillic, Modern Greek and proportional Latin, then tested the browser with automatic font, size and grid selection on Windows.
+
+| Image source | Exact | No text |
+|---|---:|---:|
+| Chromium CSS | **36/36** | 0 |
+| Chromium Canvas | 35/36 | 1 |
+| Windows GDI | **0/36** | 36 |
+
+Try these three experimental modes with an original-size browser screenshot first. Windows TextRenderer (GDI) can position and draw letters differently even when the font name matches. A rejection leaves the result empty.
+
+The next table compares exact first readings on separate regression sets. On the 48 Canvas images, 40 use modes shared by both versions. The 32 GDI images cover Traditional Chinese, Japanese, Korean and monospaced English. In both tables, every v0.5 miss was a rejection. [Other tests include wrong readings](docs/multilingual.md).
+
+| Browser regression set | v0.4 | v0.5 |
+|---|---:|---:|
+| Canvas · shared modes | 17/40 | **38/40** |
+| GDI · four modes | 27/32 | **31/32** |
+| Canvas · proportional Latin | — | **8/8** |
+
+On the 40 shared cases, median time from file input to a result or rejection fell from **1.87 s to 1.01 s** (46% less time) over two runs per version. The slowest v0.5 case took 3.69 s. These are synthetic tests on one PC. The numbers will vary with fonts, hardware and image quality.
+
+[See results by script, speed and failures](docs/multilingual.md) · [Reproduce the tests](tests/README.md) · [Windows script tests](tests/NativeScripts.md)
+
+### Replay 24 Chinese images
 
 We generated 24 Simplified Chinese images with Windows TextRenderer, totaling 201 characters. Eight images per font span 16–24 px text and 3–8 px square mean blocks. All runs used automatic settings. The table reports the initial, unedited text.
 
@@ -42,7 +76,9 @@ We generated 24 Simplified Chinese images with Windows TextRenderer, totaling 20
 |---|---:|---:|---:|---:|---:|---:|
 | Windows v0.3.0 | 8/8 | 8/8 | 5/8 | 21/24 | 2 / 1 | 9.95% |
 | **Windows v0.4.0** | **8/8** | **8/8** | **8/8** | **24/24** | **0 / 0** | **0%** |
-| Web · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
+| Web v0.4 · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
+
+The gallery preserves the v0.4 runs. Repeating the test on v0.5 gave the same counts for Windows and the browser. Small SimHei text remains the hardest case in this set. [Inspect an exact match](docs/assets/workspace-en.png).
 
 [![The browser missed five SimHei examples. Explore each original image and the two outputs](docs/assets/proof-en.png)](https://shiaoming123.github.io/MosaicReader/#case-20)
 
@@ -54,8 +90,8 @@ We generated 24 Simplified Chinese images with Windows TextRenderer, totaling 20
 
 **These are controlled results.** The sentences are synthetic and the font families are familiar to the engines. On a separate set drawn with Pillow, the browser got only 6 of 12 sentences right. Rejected positive images count as deletions in the character error rate. Private screenshots without ground truth are excluded.
 
-- On the same machine and input order, the Windows engine median fell from 911.5 ms to 594 ms per image, about 35% less time. This excludes program startup and image decoding.
-- The browser median was 920 ms from file selection to an available result after loading the site. This interval includes decoding, UI updates and test overhead.
+- From v0.3 to v0.4, the Windows engine median fell from 911.5 ms to 594 ms per image, about 35% less time. This excludes program startup and image decoding.
+- The v0.4 browser median was 920 ms from file selection to an available result after loading the site. This interval includes decoding, UI updates and test overhead.
 - On 40 additional regression images, the Windows ZIP read all 36 text images correctly. The browser got 27 of 36 right. Both returned no text for all four negative examples.
 
 [Windows evaluation](docs/evaluation.md) · [Browser evaluation](docs/browser.md) · [Reproduce the challenge](tests/challenge.md) · [Regression tests](tests/README.md)
@@ -74,6 +110,8 @@ In screenshots, a block can straddle two characters and text rarely starts exact
 
 The site downloads static code, font subsets, frequency data and public test images. Your own screenshots and local font files stay in the current browser. The app stores only your interface language preference in local storage. Copying writes to the system clipboard. [Offline checks](docs/browser.md) observed no additional HTTP requests during import, recognition, editing and replay. Reloading the page may require a connection.
 
+**Optional model review** is available only through the [local Python launcher](docs/local-model.md). With an existing local Ollama model, run `python -B tools/local_model.py --model YOUR_LOCAL_MODEL`. Preview the text and destination each time. On confirmation, only the displayed candidate lines go to the local service. It can suggest an index. You decide whether to apply it. Check your Ollama configuration before using sensitive text. GitHub Pages and the Windows ZIP have no model connection.
+
 The Windows preview works offline. Neither client needs a GPU, model files or a cloud account. Only inspect material you are authorized to view. Before sharing a screenshot, cover sensitive text with an opaque fill, export a flattened image and reopen it to check the result.
 
 ## Desktop notes
@@ -81,9 +119,11 @@ The Windows preview works offline. Neither client needs a GPU, model files or a 
 <details>
 <summary><b>Windows setup and shortcuts</b></summary>
 
-Use Windows x64 with .NET Framework 4.8 and the relevant Chinese fonts. The preview is unsigned. Compare the ZIP against `SHA256SUMS.txt` on the release page. Open `MosaicReader.exe` and choose the bundled [sample.png](docs/sample.png). Expect three lines starting with 春天到了去看海.
+Use Windows x64 with .NET Framework 4.8 and the corresponding system fonts. The preview is unsigned. Compare the ZIP against `SHA256SUMS.txt` on the release page. Open `MosaicReader.exe` and choose the bundled [sample.png](docs/sample.png) in Simplified Chinese mode. Expect three lines starting with 春天到了去看海.
 
-![Windows preview reviewing three lines of synthetic Chinese text](docs/en.png)
+Use the top selector for the text in the image and the bottom-right selector for the interface. [View the earlier Chinese sample](docs/en.png).
+
+![Windows v0.5 reviewing a synthetic Korean sentence in Malgun Gothic](docs/assets/windows-ko.png)
 
 | Action | Shortcut |
 |---|---|
@@ -93,7 +133,7 @@ Use Windows x64 with .NET Framework 4.8 and the relevant Chinese fonts. The prev
 | Copy | `Ctrl + C` includes edits and line breaks |
 | Inspect | Scroll to zoom, drag to pan, double-click to fit |
 
-The adaptive path tries Microsoft YaHei, SimSun and SimHei, 16–24 px text and 3–8 px square blocks. It retains the original 21 px YaHei and 7 px fallback.
+The Simplified Chinese path tries Microsoft YaHei, SimSun and SimHei, 16–24 px text and 3–8 px square blocks. It retains the original 21 px YaHei and 7 px fallback. Other modes use their own [font sets and checks](tests/NativeScripts.md).
 
 </details>
 

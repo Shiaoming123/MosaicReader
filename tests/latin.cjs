@@ -22,6 +22,8 @@ const server=http.createServer((req,res)=>{
  ['We have 1024 new files',18,4,'Courier New'],
  ['Run 3 tasks at 10 pm',22,3,'monospace'],
  ['Order ID A40 is ready',19,5,'Courier New'],
+ ['Read page 28 first',24,6,'Consolas'],
+ ['See you at nine',22,6,'Courier New'],
  ['Mixed widths 392',20,4,'Arial'],
  ['Very coarse 42',22,7,'Consolas']
  ];
@@ -41,7 +43,7 @@ const server=http.createServer((req,res)=>{
  const t=performance.now(),res=await solveLatin(b,{lang:'latin',font:'auto',size:0,prior:false});
  return {text,res,ms:Math.round(performance.now()-t),geometry:[b.w,b.h]};
  },{text,size,k,font});
- const expected=font==='Arial'||k>5?null:text;
+ const expected=font==='Arial'||k>6?null:text;
  assert.strictEqual(r.res?.text??null,expected,JSON.stringify({font,size,k,...r}));
  assert(!r.res||r.res.options.length===text.length);
  console.log(JSON.stringify({size,k,font,...r}));

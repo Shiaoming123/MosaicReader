@@ -53,6 +53,19 @@ async function run(){
         }
       }
     }else{
+      const cursor=selector=>page.$eval(selector,el=>getComputedStyle(el).cursor);
+      const fine=await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine) and (forced-colors:none)').matches);
+      if(fine){
+        const arrow=await cursor('#intro h1'),hand=await cursor('.demo');
+        assert.match(arrow,/^url\("data:image\/svg\+xml,.*\) 2 2, default$/);
+        assert.match(hand,/^url\("data:image\/svg\+xml,.*\) 11 2, pointer$/);
+        assert.equal(await cursor('.release'),hand);
+        await page.emulateMedia({forcedColors:'active'});
+        assert.equal(await cursor('.demo'),'pointer');
+        assert.equal(await cursor('#intro h1'),'auto');
+        await page.emulateMedia({forcedColors:'none'});
+      }
+      assert.equal(await cursor('#slider'),'ew-resize');
       let imported;
       for(const k of [6,4,8]){
         await page.click('[data-k="'+k+'"]');
@@ -68,6 +81,9 @@ async function run(){
           assert.equal(await page.textContent('#result'),demo);
         }
         await page.locator('#result button').nth(2).click();
+        assert.equal(await cursor('#edit'),'text');
+        assert.equal(await cursor('#preview'),'grab');
+        if(fine)assert.equal(await cursor('#result button'),await cursor('#copy'));
         const selected=page.locator('#result button.selected');
         await selected.hover();
         await page.waitForFunction(()=>{
@@ -83,6 +99,7 @@ async function run(){
         await page.click('#undo');assert.equal(await page.textContent('#result'),demo);
         for(const id of ['plus','minus','zoom','crop'])await page.click('#'+id);
         assert.equal(await page.getAttribute('#crop','aria-pressed'),'true');
+        assert.equal(await cursor('#preview'),'crosshair');
         await page.keyboard.press('Escape');
         assert.equal(await page.getAttribute('#crop','aria-pressed'),'false');
         await page.click('#back');

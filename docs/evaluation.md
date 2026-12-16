@@ -1,5 +1,7 @@
 # 评测记录 / Evaluation
 
+[v0.5 Windows 与网页多语种评测 / Multilingual evaluation](multilingual.md) · [Windows 脚本与空格用例 / Native script tests](../tests/NativeScripts.md)
+
 本文记录 Windows 桌面引擎的历史基线、回归测试和事后新设计的挑战集。测试输出是受控合成图上的实测结果，字体来自测试机器。macOS、Linux 与浏览器使用各自的运行环境，这些 Windows 数字不能直接用于其他平台。
 
 This page records Windows desktop recognition measurements. The project also includes macOS and Linux desktop ports. The Windows suites below have not established those ports' accuracy, latency, UI behavior, or feature parity. The [browser evaluation](browser.md) and [browser test runner](../tests/browser.cjs) describe the web path separately.

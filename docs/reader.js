@@ -1,6 +1,6 @@
 import {grid,bands} from './grid.js';
 import {solve} from './matcher.js';
-import {loadAssets,customFace} from './fonts.js';
+import {loadAssets,customFace,variableWidth} from './fonts.js';
 import {track,checkpoint} from './platform.js';
 
 export function createReader(reply){
@@ -23,7 +23,7 @@ export function createReader(reply){
       if(!lattice.k)throw Error('grid');
       if(lattice.k>8)throw Error('coarse');
       await checkpoint();
-      const regions=bands(values,width,height,lattice);
+      const regions=bands(values,width,height,lattice,variableWidth(opts.lang));
       if(!regions.length)throw Error('uncertain');
       if(regions.length>12)throw Error('long');
       const lines=[];

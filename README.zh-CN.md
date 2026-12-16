@@ -2,11 +2,11 @@
 
 # MosaicReader
 
-[![在线体验](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows 预览版 v0.4.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) [![桌面构建状态](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 许可](docs/badges/license.svg)](LICENSE)
+[![在线体验](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows 预览版 v0.5.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) [![桌面构建状态](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 许可](docs/badges/license.svg)](LICENSE)
 
 **把候选字也打一次马赛克，看看哪一个更像。**
 
-[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
+[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
 
 [English](README.md) · 简体中文
 
@@ -23,18 +23,52 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 | 入口 | 适合的场景 | 准备工作 |
 |---|---|---|
 | [网页版](https://shiaoming123.github.io/MosaicReader/) | 快速试用、框选文字、手动指定字体或色块 | 使用新版浏览器，无需账户或 API 密钥 |
-| [Windows x64 · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 离线使用，处理常见 Windows 中文字体 | 解压约 1.53 MiB 的 ZIP，保留同目录的 `freetype.dll` |
+| [Windows x64 · v0.5.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) | 五种离线识别模式，使用 Windows 本机字体 | 解压约 1.53 MiB 的 ZIP，保留同目录的 `freetype.dll` |
 | [macOS / Linux · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 使用系统本地中文字体 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
 
-1. 打开[交互样例](https://shiaoming123.github.io/MosaicReader/#demo)。切换 4、6、8 像素色块，拖动滑块对比打码前后。滑块展示已知原文。
-2. 点击「用这张图实际识别」。识别器会读取打码后的像素，预选样例字体，自动搜索字号和网格。换成自己的图片时，建议先用原尺寸 PNG。
-3. 点选结果里的字。左侧定位对应色块，右侧列出候选。图中选中的是「修」。如果没找到文字，先框选一行，再试试指定原始字体。
+1. 在[首页](https://shiaoming123.github.io/MosaicReader/)选「识别文字」。比如下图选日语。拖入原尺寸 PNG，或者在[交互样例](https://shiaoming123.github.io/MosaicReader/#demo)切换三种色块大小，拖动滑块对比打码前后。
+2. 点击「用这张图实际识别」，让程序读取打码后的像素。只有简体中文样例会预选字体。没找到文字时，可以先框选一行，再试试指定原始字体。
+3. 点选结果里的字，核对左侧色块和候选字。图里「出発は12時です」的两个数字都比汉字窄，选中「時」后，左侧仍能定位到相应区域。
 
-[![网页实测。左侧是放大的合成截图，右侧选择「修」并展开候选字](docs/assets/workspace.png)](https://shiaoming123.github.io/MosaicReader/#case-06)
+[![日语与半角数字混排，选中「時」后核对色块与候选](docs/assets/mixed.png)](https://shiaoming123.github.io/MosaicReader/)
 
-网页版和各平台桌面版 v0.4 均可切换简体中文、繁體中文、English、日本語、한국어。**识别以简体中文为主**。网页另外提供繁体中文、日语、韩语和等宽英文实验模式，准确度各不相同。
+## 能识别哪些文字
+
+界面可以切换简体中文、繁體中文、English、日本語、한국어。图片里的文字要另行选择，简体中文以外的模式仍在实验中。
+
+| 识别模式 | 网页 v0.5 | Windows v0.5 | macOS / Linux v0.4 |
+|---|:---:|:---:|:---:|
+| 简体中文 | ✓ | ✓ | ✓ |
+| 繁体中文、日语、韩语、等宽英文 | ✓ | ✓ | — |
+| 比例拉丁字母（含部分重音字母）、俄语 / 乌克兰语、现代希腊语 | ✓ | — | — |
+
+网页也能尝试处理中日韩文字夹杂数字、字母和空格的短句，需要本机有相符的字体。如果有多种读法能匹配色块，展开「逐行匹配详情」就能对比差异。在词表里每行写一个词，可以把含这个词的候选排到前面。只有点选后才会改动结果，整行和单字都能撤销。
 
 ## 它能读对多少
+
+**同样的 36 句话，换一种画字方式，结果就变了。** 我们另留了西里尔字母、现代希腊语和比例拉丁字母各 12 句，在 Windows 上选择对应的识别模式，让网页自动判断字体、字号和方格大小。
+
+| 打码前的图片来源 | 整句正确 | 拒识 |
+|---|---:|---:|
+| Chromium 网页排版截图 | **36/36** | 0 |
+| Chromium Canvas 绘图 | 35/36 | 1 |
+| Windows TextRenderer（GDI）绘图 | **0/36** | 36 |
+
+这三种实验模式建议先用原尺寸网页截图试。即便字体同名，不同软件画出的字距和笔画边缘也可能不同。拒识时结果留空。
+
+下面用另外两组回归图比较网页第一次输出的整句命中数。48 张 Canvas 图中，有 40 张新旧版本都能选到对应模式。32 张 GDI 图包含繁中、日语、韩语和等宽英文。两张表里 v0.5 没读对的图都被拒识了，[其他测试里仍有误读](docs/multilingual.md)。
+
+| 网页回归图 | v0.4 | v0.5 |
+|---|---:|---:|
+| Canvas · 共有模式 | 17/40 | **38/40** |
+| GDI · 四种模式 | 27/32 | **31/32** |
+| Canvas · 比例拉丁字母 | — | **8/8** |
+
+在新旧版本都能测试的 40 张图上，每版各跑两轮，从导入到给出结果或拒识的耗时中位数从 **1.87 秒降到 1.01 秒**，缩短约 46%。新版最慢一张用时 3.69 秒。这是单台电脑上的合成图测试，换字体、设备或图片质量，结果都会变。
+
+[按语种查看速度、结果和失败案例](docs/multilingual.md) · [复现测试](tests/README.md) · [Windows 各语种测试](tests/NativeScripts.md)
+
+### 逐张复看 24 张简体中文图
 
 我们用 Windows TextRenderer 生成了 24 张简体中文图片，共 201 个字位。三种字体各 8 张，字号 16–24 像素，均值色块边长 3–8 像素。每次都让程序自己估计参数，记录未经修订的输出。
 
@@ -42,7 +76,9 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 |---|---:|---:|---:|---:|---:|---:|
 | Windows v0.3.0 | 8/8 | 8/8 | 5/8 | 21/24 | 2 / 1 | 9.95% |
 | **Windows v0.4.0** | **8/8** | **8/8** | **8/8** | **24/24** | **0 / 0** | **0%** |
-| 网页版 · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
+| 网页 v0.4 · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
+
+网页图集保留了 v0.4 的原始记录。v0.5 在 Windows 和浏览器上重跑，正确、误读和拒识数量均保持一致。浏览器最容易出错的仍是小字号黑体。[查看正确识别「修」的核对界面](docs/assets/workspace.png)。
 
 [![24 张图的实测。浏览器未能准确读出 5 张黑体图，点开可逐张检查](docs/assets/proof.png)](https://shiaoming123.github.io/MosaicReader/#case-20)
 
@@ -54,8 +90,8 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 
 **这组数据只说明受控条件下的表现。** 文字为合成短句，字体与开发环境相近。换成 Pillow 绘制的另一组 12 张图，同一浏览器只读对了 6 张。拒识的正例按整句缺失计入字符错误率。没有真实原文的私人截图不参与计分。
 
-- 同机按相同顺序运行，Windows 识别引擎的单图耗时中位数从 911.5 ms 降到 594 ms，约少 35%。这里不含程序启动和文件解码。
-- 网页版从导入到显示结果的中位数为 920 ms，已完成页面资源加载。这一计时包括图片解码、界面更新和测试工具开销。
+- 从 v0.3 到 v0.4，同机按相同顺序运行，Windows 识别引擎的单图耗时中位数从 911.5 ms 降到 594 ms，约少 35%。这里不含程序启动和文件解码。
+- 网页 v0.4 从导入到显示结果的中位数为 920 ms，已完成页面资源加载。这一计时包括图片解码、界面更新和测试工具开销。
 - 另有 40 张回归图。Windows 发布包读对了 36 张文字图，4 张干扰图均未返回文字。浏览器在同组中读对 27 张文字图，4 张干扰图也均未返回文字。
 
 [Windows 评测](docs/evaluation.md) · [浏览器评测](docs/browser.md) · [挑战集与复现方法](tests/challenge.md) · [回归测试](tests/README.md)
@@ -74,6 +110,8 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 
 网页首次打开会加载本站的程序、字体、词频和公开测试图。你选的截图和本机字体文件在当前浏览器处理。应用只把界面语言偏好写入本地存储。复制结果会写入系统剪贴板。[断网测试](docs/browser.md)覆盖了导入、识别、修改和样例重试，测试期间没有新增 HTTP 请求。刷新网页仍可能需要联网。
 
+**本机模型辅助**只在自行运行[源码里的 Python 启动器](docs/local-model.md)时提供。已装好 Ollama 和本地模型的用户，可以运行 `python -B tools/local_model.py --model YOUR_LOCAL_MODEL`。每次预览接收地址和候选句，确认后才会把列出的候选文字发给本机服务。模型只能建议一个序号，是否采纳由你决定。处理敏感文字前请核实 Ollama 的联网设置。GitHub Pages 和 Windows 预览包均不连接模型。
+
 Windows 版可完全离线运行。两个版本都不需要显卡、模型文件或云端账号。仅检查有权查看的图片。分享截图时，建议用不透明色块覆盖敏感内容，导出不带原始图层的图片并重新打开检查。
 
 ## 桌面版
@@ -81,9 +119,11 @@ Windows 版可完全离线运行。两个版本都不需要显卡、模型文件
 <details>
 <summary><b>Windows 使用说明与快捷键</b></summary>
 
-运行环境为 Windows x64、.NET Framework 4.8 和相应的中文字体。预览包未签名，可对照发布页的 `SHA256SUMS.txt` 校验 ZIP。运行 `MosaicReader.exe`，打开随包的 [sample.png](docs/sample.png)，预期可以读到三行文字，第一行为「春天到了去看海」。
+运行环境为 Windows x64、.NET Framework 4.8 和对应的系统字体。预览包未签名，可对照发布页的 `SHA256SUMS.txt` 校验 ZIP。运行 `MosaicReader.exe`，在简体中文模式下打开随包的 [sample.png](docs/sample.png)，预期可以读到三行文字，第一行为「春天到了去看海」。
 
-![Windows 预览版识别三行打码文字](docs/zh.png)
+顶部选择图片中的文字，右下角选择界面语言。也可查看[之前的三行简体中文样例](docs/zh.png)。
+
+![Windows v0.5 使用 Malgun Gothic 识别韩语合成句子](docs/assets/windows-ko.png)
 
 | 操作 | 用法 |
 |---|---|
@@ -93,7 +133,7 @@ Windows 版可完全离线运行。两个版本都不需要显卡、模型文件
 | 复制全文 | `Ctrl + C`，包含修订和换行 |
 | 查看原图 | 滚轮缩放，拖动平移，双击恢复 |
 
-Windows 自适应路径尝试微软雅黑、宋体、黑体，字号 16–24 px，方形色块 3–8 px。保留原 21 px 微软雅黑与 7 px 色块匹配路径。
+简体中文自适应模式尝试微软雅黑、宋体、黑体，字号 16–24 px，方形色块 3–8 px。保留原 21 px 微软雅黑与 7 px 色块匹配路径。其他模式有各自的[字体和校验方法](tests/NativeScripts.md)。
 
 </details>
 

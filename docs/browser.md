@@ -4,6 +4,8 @@ MosaicReader 网页版在浏览器中分析图片、渲染候选字并重新打�
 
 The web app analyzes images and compares rendered candidates on the device. Automatic parameter estimation and manual controls are available. The measurements below describe a Windows-hosted browser test with public synthetic images. They do not establish accuracy on arbitrary screenshots or on other operating systems.
 
+**v0.5** · [多语种结果、失败样例和计时 / Script results and timing](multilingual.md) · [可选的本机模型 / Optional local model](local-model.md)
+
 ## 使用与本地部署 / Use and local hosting
 
 从仓库根目录启动已有 Python 的静态服务器，再打开 localhost 地址：
@@ -18,17 +20,26 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). A static HTTP server provides the page and assets. Recognition has no server endpoint. Direct file opening and a fully offline reload have not been verified.
 
-- **自动模式**：导入原尺寸图片，选择识别文字，先让字体、字号和色块保持自动。首次普通图片导入默认使用自动字体；从首页试用样例进入时会预选样例字体。
-- **手动模式**：如果拒识或误字，框选文字区域，指定接近原图的字体、字号或网格，再重新识别。可通过本地字体文件补充 TTF、OTF、WOFF、WOFF2；浏览器必须能够解析该文件。
-- **核对修改**：点击字位定位图片区域，选择像素候选或手动改字，支持撤销和复制。匹配详情保留初始推测与像素误差。误差不是正确率。
-- **词频辅助**：简体中文默认启用单字和相邻字频率参与排序。额外的上下文建议需要点击应用，可撤销。它没有内嵌生成式模型，也不会通过网络调用模型。
-- **参数范围**：中日韩文字界面允许 15–26px 字号和 3–8px 网格，英文等宽实验模式为 18–24px 与 3–5px。这些是搜索范围，不能据此推定所有组合均能正确识别。
+- **自动模式**　在首页选择识别文字，再导入原尺寸图片。首次导入时默认自动搜索字体、字号和色块。只有简体中文内置样例会预选字体。
+- **手动模式**　如果拒识或误字，框选文字区域，指定接近原图的字体、字号或网格，再重新识别。可选择浏览器能解析的 TTF、OTF、WOFF 或 WOFF2 文件。
+- **核对修改**　点击结果字位定位图片区域，选择候选或手动改字，支持撤销和复制。匹配详情保留初始推测与像素误差。误差不能换算为正确率。
+- **词频与词表**　简体中文默认按单字与相邻字频率辅助排序，可以关闭。若有其他经图像校验的读法，在逐行匹配详情里每行填一个词，按区分大小写的包含关系调整候选顺序。改动需要点击采纳。返回首页清空词表。
 
 Automatic imports search the available fonts and permitted parameters. Manual controls and a local font file can reduce the search or match the original renderer more closely. Click a character to inspect alternatives, apply a correction, or undo it. Simplified Chinese frequency assistance affects ranking, while a separate context suggestion requires explicit application. Search ranges describe implemented controls, not measured accuracy guarantees.
 
-繁体中文、日语、韩语和英文等宽模式在界面中标为实验性。界面翻译和文字识别能力是两回事。本页的批量准确率数据仅覆盖简体中文，其他文字尚无同等规模验证。
+| 识别文字 / Selected mode | 字号 / Size | 方格边长 / Block | 实际限制 / Limits |
+|---|---:|---:|---|
+| 简体、繁体、日语、韩语 / CJK | 15–26 px | 3–8 px | 中日韩与半角字符混排仅尝试 3–5 px。Mixed lines should start with a full-width glyph and include at least two. |
+| 英文等宽 / Monospaced English | 18–24 px | 3–6 px | 6 px 网格要求字宽至少 12 px。The 6 px grid requires at least two blocks per character. |
+| 比例拉丁、俄语与乌克兰语、现代希腊语 / Proportional Latin, Russian or Ukrainian, Modern Greek | 18–24 px | 3–5 px | 以单行、清晰、未经缩放的图为佳。Try a short, unscaled line with the matching font. |
 
-Traditional Chinese, Japanese, Korean, and monospaced English are experimental recognition choices. Interface translations do not imply equivalent recognition quality. No comparable multilingual corpus result is available here.
+除简体中文外，其他模式均为实验功能。只有部分字母、标点和混排组合受支持。新版本的测试与下文保留的简中历史数据分别统计。
+
+Beyond Simplified Chinese all modes are experimental. The window language and recognition mode are independent. Open line matching details to compare close alternatives, prioritize existing candidates with a case-sensitive term list and apply a reading. Going back to the home page clears the term list.
+
+鼠标操作时，普通区域显示像素箭头，按钮和链接显示像素手形。文本输入、对比滑杆、图片拖动和框选保留系统指针。触屏和强制颜色模式沿用浏览器默认样式。
+
+With a fine pointer and hover support, the page uses a pixel arrow and a pointing hand. Text entry, the comparison slider, panning and cropping retain their system cursors. Touch-first devices and forced color mode keep browser defaults.
 
 ## 样例是否真的识别 / What the demo verifies
 
@@ -39,6 +50,10 @@ The demo renders “马赛克真的能遮住文字吗” in the bundled Reader S
 这提供了一个字体已知、生成与匹配环境相近的可重复样例。它不能代表未知截图的自动字体识别能力。测试还把生成的样例 PNG 作为普通图片重新导入，取消样例字体预选后也识别正确。
 
 This is a controlled demonstration with a known font. A separate import of its exported PNG also succeeded without the demo font hint. Neither result predicts recovery of an unrelated redacted message.
+
+其他七个模式各有一条样例，分别可试 3、4、5 px 色块。它们依赖本机字体，字体回退可能改变结果。测试机上 8 个模式共 24 次都返回了正确原文和色块大小。
+
+Each of the seven other samples offers 3, 4 and 5 px blocks. The browser searches for a font, size and grid. All 24 combinations matched on the test PC. Fallback fonts on other systems may change the result.
 
 ## 隐私与离线证据 / Privacy and offline evidence
 
@@ -54,7 +69,11 @@ The automation disabled network access after initial loading and observed zero a
 
 Where Worker and OffscreenCanvas are available, matching runs in a worker. A yielding main-thread path handles browsers without OffscreenCanvas. The Firefox/WebKit checks below cover the demo rather than the complete corpus.
 
-## 批量评测 / Corpus measurements
+GitHub Pages 和普通静态部署没有模型入口。只有另行启动[本机服务](local-model.md)才会在符合条件的多候选行显示按钮。每次明确确认后，浏览器将预览中的候选文字交给启动器，后者只请求回环地址上的 Ollama。请自行核实下游服务的联网和日志设置。
+
+The static site has no model endpoint. The [optional launcher](local-model.md) adds a per-request preview and explicit confirmation for eligible lines. The selected candidates reach the loopback Ollama service. Check its network and logging settings before use.
+
+## v0.4 简体中文评测 / Simplified Chinese measurements
 
 批量测试使用 [tests/browser.cjs](../tests/browser.cjs)，在 Windows 主机上的无头 Chromium 151 中导入公共合成图片。普通导入使用自动字体、自动字号、自动色块和默认开启的简体中文词频辅助。没有根据 manifest 指定正确字体或直接注入原文，也没有人工采纳上下文建议。
 
@@ -108,6 +127,12 @@ The wrong-text examples show that an accepted low-dimensional pixel match can st
 
 ### 浏览器兼容与操作检查 / Compatibility and interaction checks
 
+v0.5 在 Chromium 151 上用 8 种模式各跑 3 档合成样例，24 次均读对。Firefox 151.0 和 Playwright WebKit 26.5 各验证 10 次，覆盖简中的 3 档和其余模式的 4 px 网格。三款引擎均在页面载入后断网。检查了像素指针的图形、点击位置和各区域的样式切换，触屏与强制颜色回退在 Chromium 模拟环境中验证。
+
+In v0.5, Chromium passed 24 built-in examples, three block sizes for each of eight scripts. Firefox and WebKit each passed ten, including all three Simplified Chinese sizes and 4 px for the other modes. Recognition ran with the network disabled after startup. All three engines decoded the two cursor images and switched styles for different controls. Touch and forced colors were emulated in Chromium.
+
+以下耗时保留自 v0.4。The timings below are from v0.4.
+
 - Chromium 的自动化检查覆盖取消、重试、框选与还原、本机字体、改字与撤销、保留修改提示、语言切换、导入事件，以及 320–1440px 页面宽度。
 - 复制使用模拟剪贴板接口验证。拖放和粘贴检查了页面事件，不等同于所有操作系统的原生交互。
 - 本地上下文建议的显式应用、撤销及关闭词频辅助也有自动化检查。
@@ -149,9 +174,9 @@ The report is display-only. A replay uses the original PNG pixels with automatic
 python -B tests/report.py challenge.tsv windows-results.tsv browser-results.tsv docs/assets/results.json
 ```
 
-[英文等宽测试](../tests/latin.cjs)独立调用匹配器。12 个同一浏览器绘制的等宽英文与数字样例全部吻合，两个范围外输入没有给出结果。该测试没有覆盖文件导入、网格检测或比例字体识别。
+[英文等宽测试](../tests/latin.cjs)独立调用匹配器。v0.5 的 14 个同一浏览器绘制的等宽英文与数字样例全部吻合，两个范围外输入没有给出结果。另有[比例字体测试](../tests/proportional.cjs)。这两组都绕过了文件导入和网格检测。
 
-Run `node tests/latin.cjs` for the separate monospaced Latin solver check. Twelve matched-renderer examples passed and two out-of-scope cases were rejected. This test bypasses image intake and grid detection.
+Run `node tests/latin.cjs` for the v0.5 monospaced check. Fourteen matched-renderer examples passed and two out-of-scope cases were rejected. This and `node tests/proportional.cjs` bypass image intake and grid detection. See the [PNG evaluations](multilingual.md) for full-path measurements.
 
 ## 当前边界 / Current limits
 

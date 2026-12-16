@@ -57,14 +57,17 @@
     <div id="intro">
       <section class="wrap hero">
         <div class="copy">
-          <a class="release" href="https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0" target="_blank" rel="noopener"><i></i> <span data-t="release">浏览器版现已上线</span><svg><use href="#out"/></svg></a>
+          <a class="release" href="https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0" target="_blank" rel="noopener"><i></i> <span data-t="release">v0.5 发布说明</span><svg><use href="#out"/></svg></a>
           <h1><span data-t="titleA">马赛克之下，</span><br><span data-t="titleB">还剩多少信息？</span></h1>
           <p data-t="lead">用色块推测被遮住的文字，再对着原图逐字核对。所有计算都在你的浏览器里完成。</p>
           <div class="actions">
             <button class="primary open"><svg><use href="#upload"/></svg><span data-t="open">选择截图</span></button>
             <button class="secondary demo"><svg><use href="#play"/></svg><span data-t="demo">试用样例</span></button>
           </div>
-          <div class="sub"><span data-t="drop">也可以拖入或粘贴原尺寸 PNG</span> <kbd>Ctrl V</kbd></div>
+          <div class="sub">
+            <label class="scriptPick"><span data-t="script">识别文字</span><select id="firstScript"></select></label>
+            <span><span data-t="drop">也可以拖入或粘贴原尺寸 PNG</span> <kbd>Ctrl V</kbd></span>
+          </div>
         </div>
         <figure class="art" aria-hidden="true">
           <canvas id="graphic" width="1300" height="1100"></canvas>
@@ -92,7 +95,7 @@
         <div class="actions"><button class="secondary" id="paste" data-t="paste">粘贴图片</button><button class="primary open"><svg><use href="#upload"/></svg><span data-t="open">选择截图</span></button></div>
       </div>
       <div class="settings">
-        <label><span data-t="script">识别文字</span><select id="script"><option value="zh">简体中文</option><option value="tw">繁體中文 β</option><option value="ja">日本語 β</option><option value="ko">한국어 β</option><option value="latin">English · mono β</option></select></label>
+        <label><span data-t="script">识别文字</span><select id="script"></select></label>
         <label><span data-t="fontName">字体</span><select id="font"></select></label>
         <label><span data-t="size">字号</span><select id="size"></select></label>
         <label><span data-t="block">色块</span><select id="block"></select></label>
@@ -115,12 +118,38 @@
             <div class="bar"><h3 data-t="choices">候选字</h3><span id="pos"></span></div>
             <div id="candidates"></div>
             <button id="suggestion" class="textBtn" hidden></button>
-            <form id="change"><label for="edit" data-t="manual">手动改字</label><input id="edit" autocomplete="off" maxlength="2"><button type="submit" data-t="replace">替换</button></form>
+            <form id="change"><label for="edit" data-t="manual">手动改字</label><input id="edit" autocomplete="off" maxlength="8" aria-describedby="editError"><button type="submit" data-t="replace">替换</button></form>
+            <p id="editError" role="alert" data-t="singleChar" hidden>每次只能替换一个字或一个空格。</p>
           </div>
         </section>
       </div>
       <div class="notes"><div id="status" role="status"></div><span><svg><use href="#lock"/></svg> <span data-t="private">图片只在当前页面处理</span></span></div>
-      <details id="meta" hidden><summary data-t="detail">逐行匹配详情</summary><div id="rows"></div></details>
+      <details id="meta" hidden>
+        <summary><span><span data-t="detail">逐行匹配详情</span><span id="readingCount"></span></span></summary>
+        <div id="rows"></div>
+        <section id="review" hidden>
+          <h3 data-t="otherReadings">接近的整行候选</h3>
+          <p data-t="reviewHelp"></p>
+          <details id="termsPanel">
+            <summary data-t="useTerms">用自己的词表核对</summary>
+            <label for="terms" data-t="termsHelp"></label>
+            <textarea rows="3" maxlength="4096" spellcheck="false" autocomplete="off" id="terms"></textarea>
+            <p role="status" id="termsState"></p>
+          </details>
+          <div id="alternates"></div>
+        </section>
+      </details>
+      <dialog id="modelDialog" aria-labelledby="modelHeading">
+        <h2 id="modelHeading" data-t="localModel">本机模型</h2>
+        <p data-t="modelNotice"></p><p id="modelAddress"></p>
+        <ol id="modelChoices"></ol>
+        <p id="modelState" role="status"></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="modelDismiss" data-t="dismiss">关闭</button>
+          <button type="button" class="primary" id="modelSend" data-t="sendChoices">发送候选</button>
+          <button type="button" class="primary" id="modelUse" data-t="apply" hidden>采纳</button>
+        </div>
+      </dialog>
     </section>
     <section class="lab" id="how">
       <div class="wrap">
@@ -177,7 +206,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><span>MosaicReader <small>v0.4</small></span><a target="_blank" rel="noopener" href="https://github.com/Shiaoming123/MosaicReader/releases" data-t="desktop"></a><a href="assets/LICENSE.txt">Apache 2.0</a><a href="assets/NOTICE.txt">NOTICE</a><a href="https://github.com/Shiaoming123/MosaicReader/blob/main/THIRD_PARTY.md" data-t="licenses"></a><a href="https://github.com/Shiaoming123/MosaicReader/issues" data-t="feedback"></a></footer>
+  <footer class="wrap"><span>MosaicReader <small>v0.5</small></span><a target="_blank" rel="noopener" href="https://github.com/Shiaoming123/MosaicReader/releases" data-t="desktop"></a><a href="assets/LICENSE.txt">Apache 2.0</a><a href="assets/NOTICE.txt">NOTICE</a><a href="https://github.com/Shiaoming123/MosaicReader/blob/main/THIRD_PARTY.md" data-t="licenses"></a><a href="https://github.com/Shiaoming123/MosaicReader/issues" data-t="feedback"></a></footer>
   <div id="toast" role="status" hidden></div>
   <div id="drop" hidden><span data-t="dropHere"></span></div>
   <noscript>MosaicReader requires JavaScript to analyze images locally.</noscript>

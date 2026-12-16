@@ -1,4 +1,54 @@
-# Desktop regression tests
+# Regression tests
+
+## Browser v0.5
+
+Serve [docs](../docs/browser.md) with `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root. In a second terminal, use Node with Playwright and its matching Chromium, and Python 3.10 or later. The scripts neither install packages nor download browser binaries. Use a writable scratch directory outside version control. The recorded run used Windows, Chromium 151, Arial, Calibri, Segoe UI, Consolas, Courier New, Microsoft YaHei, SimSun, Microsoft JhengHei, MS Gothic, Yu Gothic and Malgun Gothic. Canvas can substitute another face if a font is absent.
+
+```sh
+out=D:/CodexTemp/MosaicReader/web-tests
+mkdir -p "$out"
+url=http://127.0.0.1:8000/
+node tests/browser.cjs "$url"
+node tests/samples.cjs "$url"
+node tests/latin.cjs
+node tests/proportional.cjs
+for split in dev test; do
+  node tests/multiscript.cjs "$url" "$split" all > "$out/$split.jsonl"
+  python -B tests/score-scripts.py "$out/$split.jsonl" "$split" --detail
+  node tests/multiscript.cjs "$url" "$split" all --alphabet > "$out/alphabet-$split.jsonl"
+  python -B tests/score-scripts.py "$out/alphabet-$split.jsonl" "$split" --alphabet --detail
+done
+```
+
+The browser smoke test checks the pixel cursors and forced-color fallback alongside editing, cropping and slider interactions. The PNG runner draws whole lines in a separate page. It imports anonymous images at automatic settings, observes the worker response and checks the displayed text. It disables the browser network after startup and fails on late requests. The [primary](multiscript.tsv) and [alphabet](alphabet.tsv) fixtures retain separate splits. The [layout set](layout.tsv) has a test split only. Complete rows and a single source renderer are required for scoring. With `--strict` a single difference fails the scorer. Keep the default report mode when measuring errors and rejections on the test split.
+
+### Change how the source image is drawn
+
+`--dom` captures CSS text with Playwright at device scale 1 before averaging the square blocks. The Windows command below uses TextRenderer, which checks the requested font identity and glyph coverage. Its PNGs and a copy of the source manifest stay in the supplied directory. Run these commands from Git Bash with the browser server and environment above.
+
+```sh
+csc=/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe
+"$csc" -nologo -optimize+ -platform:x64 -codepage:65001 "-out:$(cygpath -w "$out/WinSamples.exe")" "$(cygpath -w "$PWD/tests/WinSamples.cs")"
+for corpus in multiscript alphabet layout; do
+  flags=()
+  if [[ "$corpus" != multiscript ]]; then flags+=("--$corpus"); fi
+  node tests/multiscript.cjs "$url" test all "${flags[@]}" --dom > "$out/$corpus-dom.jsonl"
+  python -B tests/score-scripts.py "$out/$corpus-dom.jsonl" test "${flags[@]}" --detail
+  "$out/WinSamples.exe" --scripts "tests/$corpus.tsv" "$out" || exit 1
+  node tests/multiscript.cjs "$url" test all "${flags[@]}" --text-renderer "$out" > "$out/$corpus-win.jsonl"
+  python -B tests/score-scripts.py "$out/$corpus-win.jsonl" test "${flags[@]}" --detail
+done
+node tests/multiscript.cjs "$url" test all --layout > "$out/layout-canvas.jsonl"
+python -B tests/score-scripts.py "$out/layout-canvas.jsonl" test --layout --detail
+```
+
+Each renderer uses the same text, family, pixel size and grid specification. Origins use each API's own anchor. Only the PNG and selected mode reach the reader. Reusing sentences across renderers does not create new independent samples.
+
+For the [like-for-like timing comparison](../docs/multilingual.md) run both versions with `node tests/multiscript.cjs "$url" test tw,ja,ko,zh,latin` and score the resulting file with `python -B tests/score-scripts.py FILE test --modes tw,ja,ko,zh,latin`. Use a separate server for v0.4. The optional `--v04` flag maps unsupported proportional inputs to monospaced English for diagnostics. Exclude those cases from the shared-mode comparison.
+
+Run `node tests/modes.cjs "$url" /path/to/regression` after generating the four negative images with the desktop suite below. It checks rejection, script switches, a known accent ambiguity, manual correction, undo and cancellation. Run `python -B tests/test_local_model.py` and `node tests/model-ui.cjs` to exercise the separate local launcher with loopback stubs. Neither needs Ollama. See [Windows script checks](NativeScripts.md) for comparing the Chromium reader against TextRenderer images.
+
+## Desktop regression tests
 
 These tests generate public synthetic images and compare desktop engine output with the generating text. No personal screenshots or recognition logs are included. They require Windows x64, the installed fonts Microsoft YaHei, SimSun, and SimHei, the .NET Framework C# compiler, Git Bash, and an existing Python installation with Pillow. The scripts do not install or download anything.
 

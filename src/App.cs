@@ -10,8 +10,8 @@ using System.Runtime.InteropServices;
 using System.Diagnostics;
 
 [assembly:System.Reflection.AssemblyTitle("MosaicReader")]
-[assembly:System.Reflection.AssemblyVersion("0.4.0.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.4.0-preview")]
+[assembly:System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.5.0-preview")]
 
 static class Theme {
  public static Color ink=Color.FromArgb(31,31,29),muted=Color.FromArgb(105,105,100),accent=Color.FromArgb(29,29,27),soft=Color.FromArgb(235,235,231),edge=Color.FromArgb(226,226,222),paper=Color.FromArgb(247,247,245);
@@ -45,6 +45,9 @@ class ReaderWindow:Form {
  readonly Label status=new Label();
  readonly ToolTip tips=new ToolTip{AutoPopDelay=20000,InitialDelay=400};
  readonly TextBox edit=new TextBox();
+ readonly ComboBox recognition=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
+ int lastRecognition;bool changingRecognition;
+ static readonly string[] recognitionCodes={"zh","tw","ja","ko","latin"};
  readonly Surface candidates=new Surface();
  ActionButton open,paste,help,clear,copy,undo,reset,zoomIn,zoomOut,fit,apply,info,language;
  List<Line> lines=new List<Line>();List<char[]> corrected=new List<char[]>();
@@ -81,6 +84,13 @@ class ReaderWindow:Form {
  zoomIn=Add("＋",0,()=>Zoom(1.25f));zoomOut=Add("－",0,()=>Zoom(.8f));fit=Add("适应",0,()=>Zoom(0));info=Add("匹配详情",2,Details);
  apply=Add("替换",0,Replace);
  language=Add(I18n.Name+" ▾",2,ShowLanguages);
+ recognition.Items.AddRange(new object[]{"简体中文","繁體中文 β","日本語 β","한국어 β","English · mono β"});
+ recognition.SelectedIndex=0;recognition.AccessibleName="Recognition script / 识别文字";Controls.Add(recognition);
+ recognition.SelectedIndexChanged+=delegate{
+  if(changingRecognition)return;
+  if(image!=null&&!Confirm()){changingRecognition=true;recognition.SelectedIndex=lastRecognition;changingRecognition=false;return;}
+  lastRecognition=recognition.SelectedIndex;if(image!=null&&!busy)LoadImage(image,name,true);
+ };
  Controls.AddRange(new Control[]{preview,textArea,status,edit});
  status.ForeColor=Theme.muted;status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;status.Font=Theme.F(13);
  edit.MaxLength=1;edit.Font=Theme.F(17);edit.TextAlign=HorizontalAlignment.Center;edit.AccessibleName=I18n.T("输入替换字");edit.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){Replace();e.SuppressKeyPress=true;}};
@@ -88,7 +98,7 @@ class ReaderWindow:Form {
  candidates.Paint+=(s,e)=>{if(!Has)return;int step=candidates.Width/10;
  string opts=lines[row].options[col];for(int i=0;i<Math.Min(10,opts.Length);i++){char c=opts[i];bool selected=c==corrected[row][col];var rect=new Rectangle(i*step,0,step-D(5),candidates.Height-1);
  Theme.Box(e.Graphics,rect,selected?Theme.ink:Theme.paper,7);
- Theme.Text(e.Graphics,c.ToString(),rect,18,selected?Color.White:Theme.ink,false,true);}};
+ Theme.Text(e.Graphics,c==' '?"␣":c.ToString(),rect,18,selected?Color.White:Theme.ink,false,true);}};
  candidates.MouseClick+=(s,e)=>{int i=e.X/(candidates.Width/10);if(Has&&i>=0&&i<Math.Min(10,lines[row].options[col].Length))Change(lines[row].options[col][i]);};
  textArea.AutoScroll=true;textArea.BackColor=Color.White;textArea.Controls.Add(words);words.BackColor=Color.White;
  words.Paint+=DrawWords;words.MouseDown+=(s,e)=>Pick(e.X,e.Y);words.Cursor=Cursors.Hand;
@@ -108,6 +118,7 @@ class ReaderWindow:Form {
  void LayoutUI(){
  int w=ClientSize.Width,h=ClientSize.Height,x=D(26),gap=D(18),split=(int)((w-2*x-gap)*.455);
  left=new Rectangle(x,D(88),split,h-D(146));right=new Rectangle(left.Right+gap,left.Y,w-x-left.Right-gap,left.Height);
+ recognition.SetBounds(D(255),D(29),D(154),D(32));
  Pos(open,w-x-D(104),D(25),104,38);Pos(paste,open.Left-D(118),open.Top,106,38);Pos(help,paste.Left-D(102),open.Top,92,38);
  Pos(clear,left.Right-D(74),left.Top+D(14),58,32);
  preview.Bounds=new Rectangle(x+D(17),left.Top+D(60),split-D(34),left.Height-D(126));
@@ -130,7 +141,7 @@ class ReaderWindow:Form {
   Theme.Box(g,new Rectangle(x+D(10*a),D(29+10*b),D(8),D(8)),Color.FromArgb(alpha,Theme.accent),1);
  }
  T(g,"MosaicReader",x+D(51),D(20),D(184),46,23,Theme.ink,true);
- T(g,"离线版",x+D(230),D(24),D(80),42,13,Theme.muted);
+ T(g,"离线版",x+D(52),D(59),D(145),20,11,Theme.muted);
  foreach(var b in new[]{left,right})Theme.Box(g,b,Color.White,15,Theme.edge);
  T(g,"原图",x+D(20),left.Top+D(13),D(55),36,17,Theme.ink,true);
  T(g,name,x+D(88),left.Top+D(14),left.Width-D(167),36,13,Theme.muted);
@@ -156,7 +167,7 @@ class ReaderWindow:Form {
  shown=new RectangleF((w-a)/2+pan.X,(h-b)/2+pan.Y,a,b);
  g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;
  g.DrawImage(image,shown,new RectangleF(0,0,image.Width,image.Height),GraphicsUnit.Pixel);
- if(Has){var l=lines[row];using(var p=new Pen(Theme.accent,D(2)))g.DrawRectangle(p,shown.X+(l.x+l.step*col)*scale,shown.Y+l.y*scale,l.step*scale,l.grid*l.rows*scale);}
+ if(Has){var l=lines[row];using(var p=new Pen(Theme.accent,D(2)))g.DrawRectangle(p,shown.X+(l.x+(l.offsets==null?l.step*col:l.offsets[col]))*scale,shown.Y+l.y*scale,(l.offsets==null?l.step:l.offsets[col+1]-l.offsets[col])*scale,l.grid*l.rows*scale);}
  }
  void Zoom(float factor){zoom=factor==0?1:Math.Max(1,Math.Min(10,zoom*factor));fit.Text=zoom==1?"适应":zoom.ToString("0.#")+"×";preview.Invalidate();}
  int Wrap(int i){return (lines[i].n+per-1)/per;}
@@ -177,9 +188,9 @@ class ReaderWindow:Form {
  int top=-textArea.AutoScrollPosition.Y;
  if(y<top||y+lh>top+textArea.Height)textArea.AutoScrollPosition=new Point(0,Math.Max(0,y-textArea.Height/2));
  if(zoom>1&&image!=null){float scale=zoom*Math.Min((float)preview.Width/image.Width,(float)preview.Height/image.Height);
- pan=new Point((int)((image.Width/2-lines[i].x-lines[i].step*(j+.5f))*scale),(int)((image.Height/2-lines[i].y-lines[i].rows*lines[i].grid*.5)*scale));}}
+ pan=new Point((int)((image.Width/2-lines[i].x-(lines[i].offsets==null?lines[i].step*(j+.5f):(lines[i].offsets[j]+lines[i].offsets[j+1])*.5f))*scale),(int)((image.Height/2-lines[i].y-lines[i].rows*lines[i].grid*.5)*scale));}}
  void RefreshState(){
- open.Enabled=paste.Enabled=!busy;clear.Visible=image!=null&&!busy;
+ open.Enabled=paste.Enabled=recognition.Enabled=!busy;clear.Visible=image!=null&&!busy;
  zoomIn.Visible=zoomOut.Visible=fit.Visible=image!=null;
  textArea.Visible=edit.Visible=apply.Visible=undo.Visible=reset.Visible=info.Visible=Has;
  copy.Enabled=Has;undo.Enabled=history.Count>0;reset.Enabled=Dirty();
@@ -211,16 +222,18 @@ class ReaderWindow:Form {
  void Choose(){if(busy)return;using(var d=new OpenFileDialog{Filter=I18n.T("图片|*.png;*.bmp;*.jpg;*.jpeg|所有文件|*.*")})if(d.ShowDialog()==DialogResult.OK)Open(d.FileName);}
  void Paste(){if(busy)return;try{using(var src=Clipboard.GetImage()){if(src==null){Say("剪贴板中没有图片。");return;}LoadImage(src,"剪贴板");}}catch{Say("无法读取剪贴板。");}}
  public void Open(string path){if(busy)return;try{using(var src=Image.FromFile(path))LoadImage(src,Path.GetFileName(path));}catch{Say("打开失败，请检查文件格式。");}}
- async void LoadImage(Image src,string file){
+ async void LoadImage(Image src,string file,bool confirmed=false){
  if((long)src.Width*src.Height>16000000){Say("请先将图片裁到 1600 万像素以内。");return;}
- if(!Confirm())return;
+ if(!confirmed&&!Confirm())return;
  try{var b=new Bitmap(src);if(image!=null)image.Dispose();busy=true;image=b;name=file.StartsWith("codex-clipboard-")?"剪贴板截图":file;hint="";lines.Clear();Corrected();edit.Clear();RefreshState();Zoom(0);pan=Point.Empty;preview.Invalidate();words.Invalidate();candidates.Invalidate();Invalidate();Say("正在分析图片…");
+ string chosenScript=recognitionCodes[recognition.SelectedIndex];
  var sw=Stopwatch.StartNew();var engine=await init;if(IsDisposed)return;
  using(var working=new Bitmap(b)){
- var data=await Task.Run(()=>engine.Run(working));if(IsDisposed)return;
+ var data=await Task.Run(()=>{engine.RecognitionScript=chosenScript;return engine.Run(working);});if(IsDisposed)return;
  if(data.Count==0||data[0].coarse){hint=data.Count==0?"没有找到支持的网格。请使用原尺寸截图，裁掉无关区域后重试。":data[0].text;Say(hint);return;}
  lines=data;Corrected();metrics=(lines.Any(l=>l.detail.StartsWith("Partial result"))?"部分行未识别   ·   ":"")+lines.Count+" 行   ·   "+lines.Sum(l=>l.n)+" 字位   ·   "+sw.ElapsedMilliseconds+" ms   ·   "+string.Join(" / ",lines.Select(l=>l.model+" · "+l.grid+"×"+l.grid).Distinct())+(lines.Any(l=>l.error>6)?"   ·   误差较大，请核对":"   ·   结果为推测");
  row=col=0;edit.Clear();SizeWords();textArea.AutoScrollPosition=Point.Empty;}}
+ catch(MissingRecognitionFontException ex){if(!IsDisposed){hint="缺少识别字体"+" "+ex.Message;Say(hint);}}
  catch(Exception ex){if(!IsDisposed){hint=ex.Message;Say("分析失败");}}finally{busy=false;if(!IsDisposed){RefreshState();if(Has)words.Focus();}}}
  protected override void WndProc(ref Message m){
  const int WM_DPICHANGED=0x02E0;

@@ -1,0 +1,49 @@
+# split	mode	font	size	block	x	y	text
+dev	cyrillic	Arial	20	4	1	2	Ёж спит под ёлкой
+dev	cyrillic	Segoe UI	22	3	2	1	Жду у входа в 8:30
+dev	cyrillic	Calibri	24	5	3	0	Їдемо на море?
+dev	cyrillic	Arial	19	3	0	2	Іра їде до Києва
+dev	cyrillic	Segoe UI	21	4	2	0	Ґанок і сад
+dev	cyrillic	Calibri	23	5	4	3	Є місця до Львова?
+dev	greek	Arial	21	3	1	2	Το καΐκι έφυγε
+dev	greek	Segoe UI	24	5	3	4	Πού είναι η Μαρία;
+dev	greek	Calibri	20	4	2	1	Νέο προϊόν
+dev	greek	Arial	18	3	0	0	Ιούλιος στην Αθήνα
+dev	greek	Segoe UI	22	4	3	0	Το πρωί στις 8:15
+dev	greek	Calibri	23	5	0	2	Θα έρθεις απόψε;
+dev	proportional	Arial	23	5	4	2	João põe pão na mesa
+dev	proportional	Segoe UI	20	4	1	3	Łódź o 8:15
+dev	proportional	Calibri	19	3	2	0	İki çay, lütfen
+dev	proportional	Arial	21	4	0	1	Où est le café ?
+dev	proportional	Segoe UI	22	3	2	2	¡Qué día tan frío!
+dev	proportional	Calibri	24	5	1	4	Füße auf den Boden
+test	cyrillic	Segoe UI	19	3	2	0	Где мой зонт?
+test	cyrillic	Calibri	22	4	0	3	Завтра будет дождь
+test	cyrillic	Arial	24	5	4	2	Всё идёт по плану
+test	cyrillic	Segoe UI	20	4	1	1	Билет на 12:45
+test	cyrillic	Arial	18	3	1	2	Я люблю этот город
+test	cyrillic	Calibri	23	5	2	4	Встреча в четверг
+test	cyrillic	Arial	22	4	3	0	Їжак на ґанку
+test	cyrillic	Calibri	21	3	0	1	Іду до бібліотеки
+test	cyrillic	Segoe UI	24	5	1	3	Це мої ключі
+test	cyrillic	Arial	20	4	2	2	Є ще два місця?
+test	greek	Calibri	21	4	2	3	Ήρθε η άνοιξη
+test	greek	Arial	19	3	1	0	Το πλοίο φεύγει
+test	greek	Segoe UI	23	5	0	4	Χρόνια πολλά!
+test	greek	Calibri	20	4	3	1	Στον σταθμό στις 7
+test	greek	Arial	22	3	0	2	Δώσε μου το κλειδί
+test	greek	Segoe UI	18	3	2	1	Είναι ανοιχτά;
+test	greek	Arial	24	5	3	2	Ποιο τραμ περνά;
+test	greek	Calibri	22	4	1	0	Οι γονείς μου
+test	greek	Segoe UI	21	4	0	3	Στις 9 στο μουσείο
+test	greek	Arial	23	5	4	1	Το φαΐ είναι έτοιμο
+test	proportional	Arial	20	4	3	0	Åsa är här
+test	proportional	Calibri	22	3	2	1	Jadę do Gdańska
+test	proportional	Segoe UI	24	5	0	3	Żółty liść na ławce
+test	proportional	Arial	19	3	1	1	Hoje há pão de queijo
+test	proportional	Segoe UI	21	4	0	2	İzmir’de saat kaç?
+test	proportional	Calibri	23	5	4	1	À bientôt, Zoé !
+test	proportional	Arial	22	4	1	3	¿Dónde está el tren?
+test	proportional	Segoe UI	18	3	0	2	Öffne bitte die Tür
+test	proportional	Calibri	24	5	2	4	Über den großen See
+test	proportional	Arial	20	4	2	1	Já mám dvě kočky

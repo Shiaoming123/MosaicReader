@@ -2,13 +2,13 @@
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const makeCanvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
 
-export function drawSample(clean,mosaic,k){
-  const w=336,h=72;
+export function drawSample(clean,mosaic,k,{text,font,size}){
+  const w=Math.ceil(336/k)*k,h=Math.ceil(72/k)*k;
   clean.width=mosaic.width=w;clean.height=mosaic.height=h;
   const ctx=clean.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle='#eeefec';ctx.fillRect(0,0,w,h);ctx.fillStyle='#20211f';
-  ctx.font='24px "Reader SC"';ctx.textAlign='center';
-  ctx.fillText('马赛克真的能遮住文字吗',w/2,46);
+  ctx.font=size+'px '+font;
+  ctx.fillText(text,Math.round((w-ctx.measureText(text).width)/2),Math.round(h/2+size*.42));
   const frame=ctx.getImageData(0,0,w,h),d=frame.data;
   for(let y=0;y<h;y+=k)for(let x=0;x<w;x+=k){
     let sum=0;

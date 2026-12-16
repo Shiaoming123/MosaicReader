@@ -1,69 +1,13 @@
 import {due,checkpoint} from './platform.js';
+import {slice,bestMatches,shape} from './scoring.js';
 import {solveLatin} from './latin.js';
-import {atlas, available, pair} from './fonts.js';
+import {solveProportional} from './proportional.js';
+import {solveMixed} from './mixed.js';
+import {atlas,available,pair,variableWidth} from './fonts.js';
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const byCost=(a,b)=>a.cost-b.cost;
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
-
-// A character can share a column with the next one. Estimate the partial
-// column for shortlisting, then score the actual sum in the sequence pass.
-function slice(b,bank,m,j){
-  const {k,w,h,values}=b,{S,height}=bank;
-  const x=m.x+Math.round(j*m.step);
-  const start=Math.max(0,Math.floor(x/k)),end=Math.min(w-1,Math.floor((x+bank.w-1)/k));
-  const n=(end-start+1)*h;
-  const offsets=new Int32Array(n*4);
-  const target=new Float32Array(n),weight=new Float32Array(n);
-  const cols=new Int32Array(n);
-  let norm=0;
-  for(let z=0;z<n;z++){
-    const r=z%h,c=start+Math.floor(z/h);
-    const left=Math.max(0,c*k-x),right=Math.min(bank.w,(c+1)*k-x);
-    const top=clamp(r*k-m.y,0,height)*S,bottom=clamp((r+1)*k-m.y,0,height)*S;
-    offsets[z*4]=bottom+right;offsets[z*4+1]=top+right;
-    offsets[z*4+2]=bottom+left;offsets[z*4+3]=top+left;
-    const width=(!j&&c===start)||(j===m.count-1&&c===end)?k:right-left;
-    cols[z]=r*w+c;
-    const value=values[cols[z]];
-    target[z]=value*width/k;
-    weight[z]=value<0?0:width===k?1:.22;
-    norm+=weight[z];
-  }
-  return {start,end,n,offsets,cols,target,weight,norm};
-}
-
-function bestMatches(s,bank,scale,limit){
-  const {table,n,area,valid}=bank;
-  const {offsets:o,weight,target}=s;
-  const ids=new Uint16Array(limit+1),scores=new Float64Array(limit+1);
-  let used=0,cap=Infinity;
-  for(let i=0,base=0;i<n;i++,base+=area){
-    if(!valid[i])continue;
-    let cost=0;
-    for(let z=0,t=0;z<s.n;z++,t+=4){
-      const value=((table[base+o[t]]-table[base+o[t+1]]-table[base+o[t+2]]+table[base+o[t+3]])&65535);
-      const delta=value*scale-target[z];
-      cost+=delta*delta*weight[z];
-      if(cost>=cap)break;
-    }
-    if(cost>=cap)continue;
-    let q=used;
-    while(q>0&&scores[q-1]>cost){scores[q]=scores[q-1];ids[q]=ids[q-1];q--;}
-    scores[q]=cost;ids[q]=i;
-    if(used<limit)used++;
-    if(used===limit)cap=scores[limit-1];
-  }
-  return {ids,scores,used};
-}
-
-function shape(s,bank,id,scale){
-  const {table,area}=bank,base=area*id,o=s.offsets;
-  const p=new Float32Array(s.n);
-  for(let z=0,t=0;z<s.n;z++,t+=4)
-    p[z]=(((table[base+o[t]]-table[base+o[t+1]]-table[base+o[t+2]]+table[base+o[t+3]])&65535))*scale;
-  return p;
-}
 
 function probeModel(b,m,bank,samples){
   const scale=m.ink/(255*b.k*b.k);
@@ -83,20 +27,22 @@ async function guesses(b,opts,font,size,previous){
   const bank=await atlas(lang,font,size,true);
   const step=bank.step,all=[];
   const span=w*k;
-  const widths=lang==='latin'?[step,Math.round(step)]:[size];
-  if(lang!=='latin' && (size%2 || opts.spacing))widths.push(size+1);
+  const widths=lang==='ja'?[step]:[size];
+  if(lang!=='ja' && (size%2 || opts.spacing))widths.push(size+1);
   const low=Math.max(0,Math.min(213,Math.round(b.max*2.35)));
   const ink=b.max<53?Math.max(low,84):214;
   for(const advance of new Set(widths)){
     if(advance<k*1.55)continue;
     const least=Math.max(2,Math.floor((span-2*k-3)/advance));
-    const most=Math.min(96,Math.floor((span+(lang==='latin'?5:4))/advance));
+    const margin=lang==='ja'?Math.ceil(size*.55):4;
+    const most=Math.min(96,Math.floor((span+margin)/advance));
     for(let count=least;count<=most;count++){
       if(due())await checkpoint();
       const gap=span-Math.round((count-1)*advance)-bank.w;
-      const left=Math.max(-3,gap-k-2),right=Math.min(k,gap+3);
+      const trim=lang==='ja'?Math.ceil(size*.33):3;
+      const left=Math.max(-trim,gap-k-2),right=Math.min(k,gap+trim);
       // A short ink band can end a pixel above the baseline after rasterization.
-      const minY=Math.floor(-size*.36),maxY=h*k-size+Math.ceil(size*(lang==='latin'?.24:.10))+1;
+      const minY=Math.floor(-size*.36),maxY=h*k-size+Math.ceil(size*.10)+1;
       for(let x=left;x<=right;x++)for(let y=minY;y<=maxY;y++){
         const m={font,size,count,x,y,step:advance,ink};
         m.cost=probeModel(b,m,bank,Math.min(count,4));
@@ -179,19 +125,18 @@ async function decode(b,m,bank,lang,linguistic){
     if(!pass)ink=clamp(ink*xy/Math.max(1,xx),65,255);
     error=Math.sqrt(err/b.valid);
   }
-  // A suggestion is never applied to the decoded line. Both neighbours must
-  // support it and its simulated blocks must remain close to the observation.
-  const hints=[];
-  if(linguistic && lang==='zh' && error>1.25 && error<4.5){
+  // Compare each swap against the *whole* line. Only the changed glyph's
+  // cells need updating, including ink contributed by both neighbours.
+  const hints=[],alternatives=[],text=path.join('');
+  if(error<6){
     const scale=ink/(255*k*k);
-    for(let j=1;j<m.count-1;j++){
-      const left=bank.codes[chosen[j-1].id],right=bank.codes[chosen[j+1].id];
+    for(let j=0;j<m.count;j++){
+      const left=j?bank.codes[chosen[j-1].id]:0,right=j+1<m.count?bank.codes[chosen[j+1].id]:0;
       const now=bank.codes[chosen[j].id];
-      if(pair(left,now)||pair(now,right))continue;
+      const suggest=linguistic&&lang==='zh'&&error>1.25&&error<4.5&&left&&right&&!pair(left,now)&&!pair(now,right);
       let best=8;
       for(const id of idsBySlot[j]){
-        const c=bank.codes[id],a=pair(left,c),bnext=pair(c,right);
-        if(!a||!bnext||a+bnext<=best)continue;
+        if(id===chosen[j].id)continue;
         const s=slices[j],pixels=shape(s,bank,id,scale);
         let delta=0;
         for(let z=0;z<s.n;z++){
@@ -201,12 +146,20 @@ async function decode(b,m,bank,lang,linguistic){
           delta+=(diff+pixels[z]-chosen[j].pixels[z])**2-diff**2;
         }
         if(delta>Math.min(220,15*s.n))continue;
+        const rms=Math.sqrt(Math.max(0,error**2+delta/b.valid));
+        if(rms<Math.min(6,error+.7,b.max*.12)){
+          alternatives.push({text:text.slice(0,j)+bank.chars[id]+text.slice(j+1),error:rms});
+        }
+        if(!suggest)continue;
+        const c=bank.codes[id],a=pair(left,c),bnext=pair(c,right);
+        if(!a||!bnext||a+bnext<=best)continue;
         best=a+bnext;hints[j]=bank.chars[id];
       }
     }
   }
-  return {hints,x:b.x+m.x,y:b.y,width:bank.w,height:h*k,k,step:m.step,dy:m.y,font:m.font,
-    size:m.size,text:path.join(''),raw:raw.join(''),options,error,ink};
+  alternatives.sort((a,b)=>a.error-b.error);
+  return {hints,alternatives:alternatives.slice(0,5),x:b.x+m.x,y:b.y,width:bank.w,height:h*k,k,step:m.step,dy:m.y,font:m.font,
+    size:m.size,text,raw:raw.join(''),options,error,ink};
 }
 
 async function refine(b,models,opts,best=null){
@@ -243,11 +196,12 @@ async function refine(b,models,opts,best=null){
 
 export async function solve(b,opts,previous){
   if(opts.lang==='latin')return solveLatin(b,opts,previous);
+  if(variableWidth(opts.lang))return solveProportional(b,opts,previous);
   const {lang,size,font}=opts;
   const fonts=available(lang,font);
   if(!fonts.length)throw Error('font');
   const all=[];
-  if(previous && previous.k===b.k){
+  if(previous && previous.k===b.k && !previous.offsets){
     if(Math.abs(b.w*b.k-previous.step*Math.round(b.w*b.k/previous.step))<=b.k+1){
       const count=Math.round(b.w*b.k/previous.step);
       if(count>=2 && count<=96){
@@ -270,10 +224,10 @@ export async function solve(b,opts,previous){
   }
   for(const name of fonts){
     for(let n=size||15;n<=(size||26);n++){
-      if(n<b.k*2 || n>b.h*b.k+(lang==='latin'?9:4) || n<(b.h-2)*b.k-2)continue;
-      if(lang!=='latin' && ![n,n+1].some(d=>{
+      if(n<b.k*2 || n>b.h*b.k+(lang==='ja'?7:4) || n<(b.h-2)*b.k-2)continue;
+      if(![n,n+1].some(d=>{
         const span=b.w*b.k;
-        return Math.ceil((span-2*b.k-4)/d)<=Math.floor((span+5)/d);
+        return Math.ceil((span-2*b.k-4)/d)<=Math.floor((span+(lang==='ja'?Math.ceil(n*.55):5))/d);
       }))continue;
       all.push(...await guesses(b,opts,name,n,previous));
     }
@@ -291,8 +245,13 @@ export async function solve(b,opts,previous){
   for(const models of groups.values()){
     best=await refine(b,models,opts,best);
     if(best && (best.error<1.6 || (best.error<3.35 && models[0].cost<8)))return best;
+    if(!tries&&b.k<=5){
+      const mixed=await solveMixed(b,opts,fonts);
+      if(mixed)return mixed;
+    }
     if(++tries>=4)break;
     await tick();
   }
+  if(!groups.size)return solveMixed(b,opts,fonts);
   return best && best.error<Math.min(6,b.max*.12)?best:null;
 }

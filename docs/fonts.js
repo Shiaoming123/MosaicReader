@@ -7,6 +7,16 @@ export const pair=(a,b)=>pairs.get(a*65536+b)||0;
 export const prior=c=>frequency.get(c)||0;
 export const portable="Reader SC";
 const mono="monospace";
+const proportional=['Arial','Segoe UI','Calibri','sans-serif','serif'];
+export const variableWidth=lang=>fontFamilies[lang]===proportional;
+export const fontFamilies={
+  zh:['Microsoft YaHei','SimSun','SimHei',portable,'PingFang SC','sans-serif','serif'],
+  tw:['Microsoft JhengHei','PMingLiU','PingFang TC','sans-serif','serif'],
+  ja:['Yu Gothic','MS Gothic','Hiragino Sans','sans-serif','serif'],
+  ko:['Malgun Gothic','Apple SD Gothic Neo','sans-serif','serif'],
+  latin:['Consolas','Courier New',mono],
+  proportional,cyrillic:proportional,greek:proportional
+};
 let custom=false;
 
 export async function loadAssets(vocabulary,face){
@@ -63,7 +73,12 @@ function characters(name){
   }else{
     const ja=name==='ja';
     const d=new TextDecoder(ja?'shift_jis':'big5');
-    if(ja)for(let i=0x3041;i<=0x30fe;i++)text+=String.fromCharCode(i);
+    if(ja){
+      text+='々〇ヶー・';
+      for(let i=0x3041;i<=0x30fe;i++){
+        if(i<0x3097||i>=0x309d)text+=String.fromCharCode(i);
+      }
+    }
     const rest=[];
     for(let hi=ja?0x81:0xa4;hi<=(ja?0xea:0xf9);hi++){
       const bytes=new Uint8Array([hi,0]);
@@ -84,14 +99,52 @@ function characters(name){
 export function cssFont(name,size){
   return size+'px '+(name==='sans-serif'||name==='serif'||name===mono?name:'"'+name+'"');
 }
+
+// Detect the quarter-pixel placement used by some Canvas backends. Rounding
+// to a finer phase first can move a glyph across a real raster boundary.
+// Use a spare row before the atlas is drawn. Keep the finer table on other
+// backends or if this particular font does not show a clear pattern.
+export function rasterPhases(ctx,size,fallback){
+  const width=32,offsets=[0,1,2,4,5,6,8,9,10,12,13,14,16];
+  ctx.fillStyle='#fff';
+  offsets.forEach((p,i)=>ctx.fillText('M',width*i+2+p/16,size));
+  ctx.fillStyle='#000';
+  const stride=width*offsets.length;
+  const data=new Uint32Array(ctx.getImageData(0,0,stride,32).data.buffer);
+  function same(a,b){
+    for(let y=0;y<32;y++)for(let x=0;x<width;x++){
+      const pos=y*stride+x;
+      if(data[pos+width*a]!==data[pos+width*b])return false;
+    }
+    return true;
+  }
+  for(let i=1;i<offsets.length;i++){
+    const unchanged=Math.round(offsets[i-1]/4)===Math.round(offsets[i]/4);
+    if(same(i-1,i)!==unchanged)return fallback;
+  }
+  return 4;
+}
 function probe(name,lang){
   const key=name+lang;
   if(installed.has(key))return installed.get(key);
-  const sample=lang==='ko'?'서울오늘':lang==='ja'?'けなネ水':lang==='latin'?'Mx7ab':'晴湖天風';
+  const sample={ko:'서울오늘',ja:'けなネ水',latin:'Mx7ab',proportional:'Mx7ab',
+    greek:'ΣλιΘω',cyrillic:'ЖіїМы'}[lang]||'晴湖天風';
   const ctx=surface(160,40).getContext('2d',{willReadFrequently:true});
+  // A missing family silently draws the fallback. Do not label that rendering
+  // as the requested font, or spend a search pass on the substitute.
+  if(![portable,mono,'sans-serif','serif'].includes(name)){
+    const widths=['monospace','serif'].map(fallback=>{
+      ctx.font=cssFont(name,26)+','+fallback;
+      return ctx.measureText('Mi0W178').width;
+    });
+    if(Math.abs(widths[0]-widths[1])>.01){installed.set(key,null);return null;}
+  }
   ctx.font=cssFont(name,26);
   const widths=[...sample].map(c=>ctx.measureText(c).width);
-  if(lang==='latin'&&Math.max(...widths)-Math.min(...widths)>.1)return null;
+  const spread=Math.max(...widths)-Math.min(...widths);
+  if((lang==='latin'&&spread>.1)||(variableWidth(lang)&&spread<=.1)){
+    installed.set(key,null);return null;
+  }
   const hashes=[...sample].map(c=>{
     ctx.clearRect(0,0,160,40);ctx.fillText(c,3,30);
     const a=ctx.getImageData(0,0,40,40).data;
@@ -103,13 +156,7 @@ function probe(name,lang){
 }
 export function available(lang,requested){
   if(requested==='local')return custom?['Reader Local']:[];
-  const names={
-    zh:['Microsoft YaHei','SimSun','SimHei',portable,'PingFang SC','sans-serif','serif'],
-    tw:['Microsoft JhengHei','PMingLiU','PingFang TC','sans-serif','serif'],
-    ja:['Yu Gothic','MS Gothic','Hiragino Sans','sans-serif','serif'],
-    ko:['Malgun Gothic','Apple SD Gothic Neo','sans-serif','serif'],
-    latin:['Consolas','Courier New',mono]
-  }[lang];
+  const names=fontFamilies[lang];
   const seen=new Set(),result=[];
   for(const name of names){
     if(requested && requested!=='auto' && name!==requested)continue;
@@ -132,11 +179,11 @@ export async function atlas(lang,font,size,partial=false,phase=0){
     const bank=atlases.get(id);
     atlases.delete(id);atlases.set(id,bank);return bank;
   }
-  const n=partial?Math.min(chars.length,lang==='ko'?260:208):chars.length;
+  const n=partial?Math.min(chars.length,lang==='ko'?260:lang==='ja'?320:208):chars.length;
   const ctx=surface(2048,128).getContext('2d',{willReadFrequently:true});
   ctx.font=cssFont(font,size);
   ctx.fillStyle='#000';
-  const step=lang==='latin'?ctx.measureText('M').width:size;
+  const step=lang==='latin'?ctx.measureText('M').width:lang==='ja'?Math.round(ctx.measureText('日').width):size;
   const w=Math.ceil(step),height=Math.min(size+7,32),S=w+1,area=S*(height+1);
   const table=new Uint16Array(area*n),valid=new Uint8Array(n);
   const codes=new Uint16Array(n),weights=new Float32Array(n);

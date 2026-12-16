@@ -324,7 +324,12 @@ partial class Engine {
   for(int size=16;size<=24;size++){
    int nominal=RecognitionScript=="latin"?(int)Math.Round(size*.6):size;
    int n=(b.w*k)/nominal;
-   if(size<2*k||size>b.h*k+4||size<(b.h-2)*k-1)continue;
+   // Latin without descenders can occupy just 15 rows at 20 px.
+   int heightSlack=4;
+#if PORTABLE
+   if(RecognitionScript=="latin")heightSlack=size/3;
+#endif
+   if(size<2*k||size>b.h*k+heightSlack||size<(b.h-2)*k-1)continue;
    if(!Enumerable.Range(Math.Max(2,n-1),3).Any(i=>i>=2&&Math.Abs(b.w*k-i*nominal-k)<=k+(RecognitionScript=="zh"?4:6)))continue;
 #if PORTABLE
    for(int f=0;f<fonts.Count;f++)tasks.Add(f*100+size);

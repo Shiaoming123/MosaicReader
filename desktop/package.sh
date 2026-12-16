@@ -18,7 +18,7 @@ if [[ $rid == osx-* ]]; then
 <key>CFBundleIdentifier</key><string>com.github.Shiaoming123.MosaicReader</string>
 <key>CFBundleName</key><string>MosaicReader</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.1</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
@@ -30,7 +30,8 @@ packages=${NUGET_PACKAGES:-$HOME/.nuget/packages}
 cp "$packages/skiasharp/2.88.9/LICENSE.txt" "$root/licenses/SkiaSharp.txt"
 cp "$packages/skiasharp/2.88.9/THIRD-PARTY-NOTICES.txt" "$root/licenses/"
 cp "$packages/harfbuzzsharp/8.3.1.1/LICENSE.txt" "$root/licenses/HarfBuzzSharp.txt"
-cp LICENSE-jieba.txt THIRD_PARTY.md README*.md "$root/"
+cp docs/assets/jieba.txt "$root/licenses/"
+cp LICENSE NOTICE THIRD_PARTY.md README*.md "$root/"
 cp "$(dirname "$(realpath "$(command -v dotnet)")")"/{LICENSE,ThirdPartyNotices}.txt "$root/"
 if [[ $rid == osx-* ]]; then
   codesign --force --deep --sign - "$root/MosaicReader.app"

@@ -1,129 +1,131 @@
+<div align="center">
+
 # MosaicReader
 
-**Estimate Chinese text in pixelated screenshots locally, then review each character.**
+**Pixelate the candidates. Compare them with the screenshot.**
 
-[简体中文](README.md) · English
+[Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
 
-## macOS and Linux preview
+[简体中文](README.md) · English · [Apache 2.0](LICENSE)
 
-[Download v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) for ARM64 or x64. Includes the .NET runtime.
+[![Open MosaicReader. Beneath the blocks, what remains?](docs/assets/preview-en.png)](https://shiaoming123.github.io/MosaicReader/)
 
-- macOS users should extract the Apple Silicon (osx-arm64) or Intel (osx-x64) ZIP and open MosaicReader.app. Ad hoc signed, without Apple notarization. macOS may block first launch.
-- Linux requires X11 or XWayland and Chinese fonts. On Ubuntu use `sudo apt install fonts-noto-cjk`. Extract the tar.gz, enter the directory and run `./MosaicReader`.
-- Open the bundled sample.png and expect “春天到了去看海”. Edit text, choose candidates and copy the result. Images are limited to 16 megapixels.
-- Uses local macOS Chinese fonts or Linux Noto CJK. Set `MOSAIC_FONT` to a Chinese font file to override. Different fonts can produce incorrect or empty results, including for the Windows sample below. GDI, legacy fallback, image paste and drag-and-drop are Windows only.
-- Build with .NET 10 SDK using `bash desktop/package.sh osx-arm64` on the matching architecture. Other targets are osx-x64, linux-x64 and linux-arm64. Linux tests require xvfb and xauth.
+</div>
 
-## Windows preview
+MosaicReader estimates text in regularly pixelated screenshots on your device. It searches for the font, size and grid, renders possible characters, and compares their pixelated shapes with the image. Click a character to inspect the evidence, select an alternative, undo a change or copy the corrected text.
 
-Windows x64 · Offline processing · Simplified Chinese recognition · Experimental automatic calibration
+**Try [this example](https://shiaoming123.github.io/MosaicReader/#case-20) first.** The Windows preview read the Chinese name 周未然 correctly. The browser mistook the first character 周 for 芮. Highlighted differences show exactly where the estimate failed. You can run the same image on your own device.
 
-MosaicReader renders candidate text, applies mean pixelation, and compares the resulting blocks with the screenshot. It helps investigate information retained by pixelated text and inspect images you are authorized to read. Image quality and rendering details affect the output. Review each character before using a result.
+## Start with one image
 
-[Download Windows x64 preview](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.0) · [Sample PNG](docs/sample.png) · [Tests](docs/evaluation.md)
+| Version | Best for | Requirements |
+|---|---|---|
+| [Web app](https://shiaoming123.github.io/MosaicReader/) | Trying a sample, cropping a region, choosing a local font or block size | A current browser. No account or API key |
+| [Windows x64 · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | Offline work with common Chinese fonts on Windows | Extract the 1.53 MiB ZIP. Keep `freetype.dll` beside the executable |
+| [macOS / Linux · v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) | Chinese text using local system fonts | Choose ARM64 or x64. The runtime is included |
 
-![MosaicReader — en](docs/en.png)
+1. Open the [interactive sample](https://shiaoming123.github.io/MosaicReader/#demo). Switch between 4, 6 and 8 px blocks. Drag the divider to reveal the known source text.
+2. Select **Analyze this image** to run recognition on the pixelated canvas. The sample preselects its font and searches for size and grid. For your own images, start with an original-size PNG.
+3. Click a character in the result. The viewer highlights the corresponding blocks beside a list of alternatives. The screenshot below shows 修. If an image is rejected, crop to a single line or choose the original font.
 
-[Quick start](#quick-start) · [Supported inputs](#supported-inputs) · [How it works](#how-it-works) · [Build](#build-from-source) · [Roadmap](docs/roadmap.md)
+[![Browser review screen with matching regions and alternative characters](docs/assets/workspace-en.png)](https://shiaoming123.github.io/MosaicReader/#case-06)
 
-## Features
+The web app and Windows v0.4 offer English, 简体中文, 繁體中文, 日本語 and 한국어 interfaces. **Recognition focuses on Simplified Chinese.** Experimental browser modes cover Traditional Chinese, Japanese, Korean and monospaced English. Coverage varies by script.
 
-- Open, drop, or paste an image for local processing.
-- Search for the mosaic grid, font, font size, and text position.
-- Select a character to locate its source blocks and inspect alternatives.
-- Replace characters, undo corrections, and copy the revised text.
-- Inspect initial pixel candidates and matching errors.
-- Switch between Simplified Chinese and English interface text.
+## How much did it read?
 
-**Interface languages and recognition languages are separate. The current character set and language statistics focus on Simplified Chinese.**
+We generated 24 Simplified Chinese images with Windows TextRenderer, totaling 201 characters. Eight images per font span 16–24 px text and 3–8 px square mean blocks. All runs used automatic settings. The table reports the initial, unedited text.
 
-## Quick start
+| Same input images | Microsoft YaHei | SimSun | SimHei | Exact | Wrong / rejected | Character error rate |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows v0.3.0 | 8/8 | 8/8 | 5/8 | 21/24 | 2 / 1 | 9.95% |
+| **Windows v0.4.0** | **8/8** | **8/8** | **8/8** | **24/24** | **0 / 0** | **0%** |
+| Web · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
 
-1. Download the Windows x64 archive from this repository's Releases.
-2. Extract the complete archive, keeping `MosaicReader.exe` and `freetype.dll` together.
-3. Run `MosaicReader.exe` and open an original-size PNG screenshot.
-4. Select characters to review alternatives, make corrections, and copy the result.
+[![The browser missed five SimHei examples. Explore each original image and the two outputs](docs/assets/proof-en.png)](https://shiaoming123.github.io/MosaicReader/#case-20)
 
-Requires Windows x64, .NET Framework 4.8, and the relevant locally installed Chinese fonts. No Python installation, GPU, or internet connection is required for normal use. Release binaries are unsigned.
+| Replay | Source settings | Known text | Initial browser output |
+|---|---|---|---|
+| [06 · Exact](https://shiaoming123.github.io/MosaicReader/#case-06) | Microsoft YaHei 21 px, 7 × 7 | 木匠正在修纸风筝 | 木匠正在修纸风筝 |
+| [20 · Wrong](https://shiaoming123.github.io/MosaicReader/#case-20) | SimHei 19 px, 6 × 6 | 周未然打算周末出门 | **芮**未然打**蓉吉**末**绂**门 |
+| [17 · Rejected](https://shiaoming123.github.io/MosaicReader/#case-17) | SimHei 16 px, 3 × 3 | 这张票不能再使用 | No text returned |
 
-| Action | Control |
-| --- | --- |
-| Open an image | Open button or `Ctrl + O` |
-| Paste an image | Paste button or `Ctrl + V` |
-| Select a character | Click text or use left/right arrow keys |
-| Correct text | Click a candidate or enter a single replacement character |
-| Undo | Undo button or `Ctrl + Z` |
-| Copy all text | Copy button or `Ctrl + C`, including corrections and original line breaks |
-| Inspect the image | Scroll to zoom, drag to pan, double-click to reset |
+**These are controlled results.** The sentences are synthetic and the font families are familiar to the engines. On a separate set drawn with Pillow, the browser got only 6 of 12 sentences right. Rejected positive images count as deletions in the character error rate. Private screenshots without ground truth are excluded.
 
-Copying writes to the Windows clipboard. Images and corrections remain in the current process. Copy any results you want to keep before closing the window.
+- On the same machine and input order, the Windows engine median fell from 911.5 ms to 594 ms per image, about 35% less time. This excludes program startup and image decoding.
+- The browser median was 920 ms from file selection to an available result after loading the site. This interval includes decoding, UI updates and test overhead.
+- On 40 additional regression images, the Windows ZIP read all 36 text images correctly. The browser got 27 of 36 right. Both returned no text for all four negative examples.
 
-## Supported inputs
+[Windows evaluation](docs/evaluation.md) · [Browser evaluation](docs/browser.md) · [Reproduce the challenge](tests/challenge.md) · [Regression tests](tests/README.md)
 
-Automatic calibration is experimental. These ranges describe the search space, not guaranteed recognition for every combination.
+## What survives pixelation?
 
-| Property | Current scope |
-| --- | --- |
-| Text | Horizontal dark text on a light background, primarily Simplified Chinese |
-| Fonts | Locally installed Microsoft YaHei, SimSun, and SimHei |
-| Font size | 16–24 pixels |
-| Blocks | 3–8 pixel square mean-pixelation blocks |
-| Compatibility path | Original 21-pixel Microsoft YaHei / 7-pixel block matcher |
-| Interface | Simplified Chinese and English |
+Average a 24 × 24 glyph in 6 × 6 blocks and just 16 numbers remain. A block with more of a dark stroke inside it tends to be darker. Try the three characters 宁, 字 and 守 to see how their block averages differ.
 
-Use an unscaled PNG and crop unrelated interface elements. JPEG artifacts, resizing, blur, other filters, unknown fonts, and mixed layouts may cause errors or rejection. Solid-color coverage cannot be reversed by this pixel-matching approach.
+[![Compare three character shapes with the observed brightness grid](docs/assets/how-en.png)](https://shiaoming123.github.io/MosaicReader/#how)
 
-A fluent sentence can still be wrong. Matching error measures the difference between simulated and observed blocks. It is not an accuracy percentage. Language statistics can change the top pixel candidate, so alternatives remain available for review.
+In screenshots, a block can straddle two characters and text rarely starts exactly on the grid. The matcher locates regular blocks, estimates geometry and scores adjacent glyphs together. Simplified Chinese ranking can use frequency statistics derived from the [jieba](https://github.com/fxsjy/jieba) dictionary. Dotted characters in the web app offer optional context suggestions.
 
-## How it works
+**A fluent sentence can still be wrong.** The matching error measures pixel differences. It cannot tell you the probability that a sentence is correct. Resizing, JPEG compression, unfamiliar fonts, blur or coarse blocks can produce mistakes and rejections. Solid opaque fills leave no glyph pattern for this method to match.
 
-```mermaid
-flowchart LR
-    A[Original-size image] --> B[Detect grid and text lines]
-    B --> C[Search font, size, and position]
-    C --> D[Render and pixelate candidates]
-    D --> E[Match shared blocks and rank with language statistics]
-    E --> F[Estimated text and alternatives]
-    F --> G[Review and correct]
+## What stays on the device?
+
+The site downloads static code, font subsets, frequency data and public test images. Your own screenshots and local font files stay in the current browser. The app stores only your interface language preference in local storage. Copying writes to the system clipboard. [Offline checks](docs/browser.md) observed no additional HTTP requests during import, recognition, editing and replay. Reloading the page may require a connection.
+
+The Windows preview works offline. Neither client needs a GPU, model files or a cloud account. Only inspect material you are authorized to view. Before sharing a screenshot, cover sensitive text with an opaque fill, export a flattened image and reopen it to check the result.
+
+## Desktop notes
+
+<details>
+<summary><b>Windows setup and shortcuts</b></summary>
+
+Use Windows x64 with .NET Framework 4.8 and the relevant Chinese fonts. The preview is unsigned. Compare the ZIP against `SHA256SUMS.txt` on the release page. Open `MosaicReader.exe` and choose the bundled [sample.png](docs/sample.png). Expect three lines starting with 春天到了去看海.
+
+![Windows preview reviewing three lines of synthetic Chinese text](docs/en.png)
+
+| Action | Shortcut |
+|---|---|
+| Open or paste | `Ctrl + O` or `Ctrl + V`. You can also drop a file |
+| Select a character | Click it or use the left and right arrows |
+| Correct or undo | Choose an alternative or type a character and press Enter. Undo with `Ctrl + Z` |
+| Copy | `Ctrl + C` includes edits and line breaks |
+| Inspect | Scroll to zoom, drag to pan, double-click to fit |
+
+The adaptive path tries Microsoft YaHei, SimSun and SimHei, 16–24 px text and 3–8 px square blocks. It retains the original 21 px YaHei and 7 px fallback.
+
+</details>
+
+<details>
+<summary><b>macOS and Linux previews</b></summary>
+
+- Choose Apple Silicon or Intel on macOS. Extract and open `MosaicReader.app`. The app has an ad hoc signature and no Apple notarization, so macOS may block the first launch.
+- Linux requires X11 or XWayland and a Chinese font. On Ubuntu, `sudo apt install fonts-noto-cjk` installs one. Extract the tar.gz and run `./MosaicReader`.
+- Open the platform-specific `sample.png`. Expect 春天到了去看海. The image limit is 16 megapixels. Set `MOSAIC_FONT` to a local Chinese font file to override the default.
+- v0.3.1 lacks the Windows GDI and legacy fallback paths, drag and drop, and image paste. The Windows measurements above do not cover these platforms. The [new source](desktop) adds a multilingual interface and limits each input file to 64 MiB.
+
+</details>
+
+## Run and build
+
+The website uses native JavaScript modules. Run the following from the repository root and open [localhost](http://127.0.0.1:8000/). No npm build is required.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Character widths do not need to divide evenly into the block size. The adaptive path tracks positions across the line so adjacent characters can explain shared boundary blocks. Language statistics rank adjacent-character combinations. The current version does not bundle a large language model or download model weights.
-
-### Evaluation
-
-Twelve held-out sentences rendered two ways. Synthetic inputs use fonts and rendering methods close to those available to the matcher. Real screenshots may perform differently.
-
-| Renderer | Exact / 整句正确 | CER / 字符错误率 | Median |
-|---|---:|---:|---:|
-| Pillow | 12/12 | 0% | 160 ms |
-| Windows | 11/12 | 2.30% | 824.5 ms |
-
-[评测方法与失败样例 / Evaluation](docs/evaluation.md) · [Rust vs C#](bench/results.md)
-
-## Build from source
-
-On Windows x64 with .NET Framework 4.8, run this command from the repository root.
+On Windows, the first command invokes the system .NET Framework compiler. Pass an optional executable output path to `build.cmd` to change the default location. Python is only needed for the packaging step.
 
 ```bat
 src\build.cmd
+python src\package-windows.py MosaicReader.exe dist
 ```
 
-The script uses the system C# compiler and writes `MosaicReader.exe` to the repository root. The adaptive renderer uses `freetype.dll` and reads fonts supplied by the local Windows installation. Preprocessed frequency data is included, so a normal build does not need to regenerate it.
+macOS and Linux builds need the .NET 10 SDK. Run `bash desktop/package.sh osx-arm64` on the corresponding architecture. The other targets are `osx-x64`, `linux-x64` and `linux-arm64`. Linux build tests also require xvfb and xauth. See the [desktop workflow](.github/workflows/desktop.yml).
 
-Frequency data comes from the [jieba](https://github.com/fxsjy/jieba) dictionary. The application uses preprocessed character and adjacent-character frequencies. It does not currently integrate the jieba segmentation runtime. See the [jieba notice](LICENSE-jieba.txt) and [FreeType license](FTL.txt) for dependency terms. See [third-party notices](THIRD_PARTY.md). No open-source license has been selected for the project code.
+## Contribute
 
-## FAQ
+[Report a reproducible issue](https://github.com/Shiaoming123/MosaicReader/issues) with OS, font, original image dimensions, block size, expected text and actual output. Reproduce the issue with synthetic text to keep private content out of the tracker. For matcher changes, include errors, rejections and timing differences.
 
-**Why does recognition fail on another screenshot?** Font rendering, crop position, spacing, and the pixelation algorithm all change the blocks. Preserve the original image dimensions, avoid additional compression, then inspect the detected parameters and character candidates.
+Related work includes [UnPixel](https://github.com/oioio-space/unpixel), [Unredacter](https://github.com/bishopfox/unredacter) and [Depix](https://github.com/spipm/Depixelization_poc). The [roadmap](docs/roadmap.md) covers optional models, remote APIs and script support. The [Rust and C# comparison](bench/results.md) measures a single candidate-scoring kernel.
 
-**Does it read English, Japanese, or Traditional Chinese?** The current character set and language statistics primarily target Simplified Chinese. Other scripts need additional glyphs, language scoring, and independent evaluation. An English interface does not establish English recognition support.
-
-**Could it become a website or online service?** Yes, through further engineering. The current deliverable is a Windows desktop application. Browser-local and server-side processing have different costs. See the [roadmap](docs/roadmap.md).
-
-**Could it use a local model?** A small model could rank pixel-supported alternatives and verify full sentences through re-pixelation. No model is currently bundled. The [roadmap](docs/roadmap.md) describes options and acceptance criteria.
-
-## References and contributions
-
-Related work includes [UnPixel](https://github.com/oioio-space/unpixel), [Unredacter](https://github.com/bishopfox/unredacter) and [Depix](https://github.com/spipm/Depixelization_poc), which demonstrate rendering-based approaches to pixelated text. README organization takes inspiration from [LocalSend](https://github.com/localsend/localsend), with clear download, usage, build, and contribution sections.
-
-For reproducible reports, include your OS version, font, original image dimensions, known pixelation method, and actual versus expected output. Prefer synthetic examples and inspect attachments for private content. Algorithm changes should include failure cases and results on separate evaluation data.
+Original project code is available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY.md) for the separate terms covering fonts, FreeType, jieba data and other dependencies.

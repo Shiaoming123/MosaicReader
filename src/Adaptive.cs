@@ -8,6 +8,7 @@ using SkiaSharp;
 using Bitmap=SkiaSharp.SKBitmap;
 #else
 using System.Drawing;
+using System.Windows.Forms;
 #endif
 using System.Threading.Tasks;
 
@@ -42,10 +43,8 @@ partial class Engine {
   }
   if(fonts.Count==0)throw new IOException("Install a Chinese font (fonts-noto-cjk) or set MOSAIC_FONT / 请安装中文字体或设置 MOSAIC_FONT");
  }
- static readonly int[] modes={0};
  string ModelName(int font,int size){return fonts[font].FamilyName+" "+size+" px Skia";}
 #else
- static readonly int[] modes={0,3};
  string ModelName(int font,int size){return labels[font%3]+" "+size+" px "+(font>=3?"GDI":"FT");}
  // FreeType 2 Win64 ABI. Read grayscale bitmaps from installed fonts only.
  class Face:IDisposable{
@@ -80,15 +79,14 @@ partial class Engine {
   [DllImport("gdi32.dll")]static extern bool DeleteDC(IntPtr dc);
   [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr obj);
   [DllImport("gdi32.dll")]static extern IntPtr SelectObject(IntPtr dc,IntPtr obj);
-  [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]static extern IntPtr CreateFont(int h,int w,int e,int o,int weight,int i,int u,int s,int charset,int output,int clip,int quality,int pitch,string name);
   [DllImport("gdi32.dll")]static extern IntPtr CreateDIBSection(IntPtr dc,int[] info,uint usage,out IntPtr data,IntPtr file,uint offset);
   [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]static extern bool ExtTextOut(IntPtr dc,int x,int y,int options,IntPtr rect,string str,int len,int[] advances);
   [DllImport("gdi32.dll")]static extern bool GdiFlush();
   IntPtr dc,font,bmp,bits,oldF,oldB;
-  int size,shift;byte[] buffer=new byte[32*40*4*128];
+  int shift;byte[] buffer=new byte[32*40*4*128];
   public WindowsFace(int f,int n){
-   size=n;shift=f==0?n/7:0;dc=CreateCompatibleDC(IntPtr.Zero);
-   font=CreateFont(-n,0,0,0,400,0,0,0,134,0,0,5,0,new[]{"Microsoft YaHei","SimSun","SimHei"}[f]);
+   shift=f==0?n/7:0;dc=CreateCompatibleDC(IntPtr.Zero);
+   using(var managed=new Font(new[]{"Microsoft YaHei","SimSun","SimHei"}[f],n,FontStyle.Regular,GraphicsUnit.Pixel))font=managed.ToHfont();
    bmp=CreateDIBSection(dc,new[]{40,32*128,-40,2097153,0,0,0,0,0,0},0,out bits,IntPtr.Zero,0);
    if(font==IntPtr.Zero||bmp==IntPtr.Zero||dc==IntPtr.Zero){Dispose();throw new Exception("GDI initialization failed");}
    for(int q=0;q<buffer.Length;q++)buffer[q]=255;Marshal.Copy(buffer,0,bits,buffer.Length);oldB=SelectObject(dc,bmp);oldF=SelectObject(dc,font);
@@ -103,9 +101,10 @@ partial class Engine {
   }
   int[] Render(int tile){
    int[] a=new int[1089];
-   for(int j=0;j<32;j++){int sum=0;for(int i=0;i<size;i++){
+   // Integral columns beyond the nominal font size must remain valid for wider advances.
+   for(int j=0;j<32;j++){int sum=0;for(int i=0;i<32;i++){
     int pos=((j+shift)*4096+32*tile+i+2)*4;
-    sum+=255-buffer[pos+1];
+    if(i<30)sum+=255-buffer[pos+1];
     a[(j+1)*33+i+1]=sum+a[j*33+i+1];}}
    return a;}
   public void Dispose(){SelectObject(dc,oldB);SelectObject(dc,oldF);DeleteObject(bmp);DeleteObject(font);DeleteDC(dc);}
@@ -115,7 +114,7 @@ partial class Engine {
 #endif
  class Band{public int x,y,k,h,w,bg;public int[] values;}
  class Model{
-  public int font,size,x,y,n;public double cost,ink;
+  public int font,size,advance,x,y,n;public double cost,ink;
   public Band b;public int[][] shapes;
  }
  static List<Band> Bands(Pixels p,int k){
@@ -127,16 +126,27 @@ partial class Engine {
    if(c!=p.At(x,y)||c!=p.At(x+k-1,y+k-1)||c!=p.At(x+k-1,y)||c!=p.At(x,y+k-1)){values[i]=-1;continue;}
    hist[c]++;values[i]=c;}
   int bg=Enumerable.Range(185,71).OrderByDescending(i=>hist[i]).First();
+  if(bg>=250){int bubble=Enumerable.Range(185,65).OrderByDescending(i=>hist[i]).First();
+   if(hist[bubble]>=Math.Max(16,hist[bg]/30))bg=bubble;}
   var result=new List<Band>();int first=-1,L=cols,R=0;
+  var rowBg=new int[rows];
+  for(int r=0;r<rows;r++){
+   var counts=new int[256];
+   for(int i=0;i<cols;i++)if(values[r*cols+i]>=185)counts[values[r*cols+i]]++;
+   rowBg[r]=Enumerable.Range(185,71).OrderByDescending(i=>counts[i]).First();
+   if(rowBg[r]>=250){int secondary=Enumerable.Range(185,65).OrderByDescending(i=>counts[i]).First();
+    if(counts[secondary]>=Math.Max(4,cols/8))rowBg[r]=secondary;else rowBg[r]=bg;}
+  }
   for(int r=0;r<=rows;r++){
    int cnt=0,l=cols,u=0;
-   if(r<rows)for(int i=0;i<cols;i++){int v=values[r*cols+i];if(v>=0&&bg-v>=3&&bg-v<225){l=Math.Min(i,l);u=i;cnt++;}}
+   if(r<rows)for(int i=0;i<cols;i++){int v=values[r*cols+i];if(v>=0&&rowBg[r]-v>=3&&rowBg[r]-v<225){l=Math.Min(i,l);u=i;cnt++;}}
    if(cnt>=2){if(first<0)first=r;L=Math.Min(L,l);R=Math.Max(R,u);continue;}
    if(first<0)continue;
    int w=R-L+1,h=r-first;
    if(h>=2&&h*k<=40&&w*k>=27&&w*k<=1250){
-    var band=new Band{x=ox+k*L,y=oy+first*k,w=w,h=h,k=k,bg=bg,values=new int[w*h]};
-    for(int i=0;i<w*h;i++){int v=values[(first+i/w)*cols+L+i%w];band.values[i]=v<0?0:Math.Max(0,bg-v);}
+    int localBg=rowBg.Skip(first).Take(h).GroupBy(v=>v).OrderByDescending(g=>g.Count()).First().Key;
+    var band=new Band{x=ox+k*L,y=oy+first*k,w=w,h=h,k=k,bg=localBg,values=new int[w*h]};
+    for(int i=0;i<w*h;i++){int v=values[(first+i/w)*cols+L+i%w];band.values[i]=v<0?0:Math.Max(0,localBg-v);}
     result.Add(band);}
    first=-1;L=cols;R=0;
   }
@@ -156,13 +166,13 @@ partial class Engine {
  class Slice{
   public int start,end,len;public int[] target,tl,tr,bl,br,weight;
   public Slice(Model m,int pos){
-   var b=m.b;int k=b.k,x=m.x+pos*m.size;
-   start=Math.Max(0,(x+k)/k-1);end=Math.Min(b.w-1,(x+m.size-1)/k);
+   var b=m.b;int k=b.k,x=m.x+pos*m.advance;
+   start=Math.Max(0,(x+k)/k-1);end=Math.Min(b.w-1,(x+m.advance-1)/k);
    len=(end-start+1)*b.h;
    target=new int[len];tl=new int[len];tr=new int[len];bl=new int[len];br=new int[len];weight=new int[len];
    for(int i=0;i<len;i++){
     int col=i/b.h+start,r=i%b.h;
-    int left=Math.Max(0,col*k-x),right=Math.Min(m.size,(col+1)*k-x);
+    int left=Math.Max(0,col*k-x),right=Math.Min(m.advance,(col+1)*k-x);
     int top=Math.Max(0,Math.Min(32,r*k-m.y))*33,bot=Math.Max(0,Math.Min(32,(r+1)*k-m.y))*33;
     tl[i]=top+left;tr[i]=top+right;bl[i]=bot+left;br[i]=bot+right;
     int w=(pos==0&&col==start)||(pos==m.n-1&&col==end)?k:right-left;
@@ -199,7 +209,15 @@ partial class Engine {
  }
 #else
  string FontPath(int f){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),faces[f]);}
+ readonly Dictionary<int,int[][]> shapeCache=new Dictionary<int,int[][]>();
  int[][] Shapes(int font,int size,int n){
+  if(n>350)return MakeShapes(font,size,n);
+  int key=font*100+size;int[][] cached;
+  lock(shapeCache)if(shapeCache.TryGetValue(key,out cached))return cached;
+  var result=MakeShapes(font,size,n);
+  lock(shapeCache){if(shapeCache.Count>=16)shapeCache.Clear();shapeCache[key]=result;}
+  return result;}
+ int[][] MakeShapes(int font,int size,int n){
   var g=new int[n][];if(font>=3){using(var win=new WindowsFace(font-3,size))win.Batch(letters,g);return g;}using(var face=new Face(FontPath(font),size)){
    for(int i=0;i<n;i++)g[i]=face.Render(letters[i],size);}
   return g;}
@@ -229,12 +247,19 @@ partial class Engine {
   }
   Parallel.ForEach(tasks,new ParallelOptions{MaxDegreeOfParallelism=4},id=>{
    int f=id/100,size=id%100;
+   int advance=size;
+#if !PORTABLE
+   // GDI can round odd pixel sizes to an even full-width advance.
+   if(f>=3)using(var font=new Font(new[]{"Microsoft YaHei","SimSun","SimHei"}[f-3],size,FontStyle.Regular,GraphicsUnit.Pixel))
+   using(var bitmap=new Bitmap(1,1))using(var graphics=Graphics.FromImage(bitmap))
+    advance=TextRenderer.MeasureText(graphics,"国",font,Size.Empty,TextFormatFlags.NoPadding).Width;
+#endif
    var shapes=Shapes(f,size,350);var local=new List<Model>();
-   for(int n=Math.Max(2,(b.w*k-2*k-3)/size);n*size<=b.w*k+4;n++){
-    int gap=b.w*k-n*size;
+   for(int n=Math.Max(2,(b.w*k-2*k-3)/advance);n*advance<=b.w*k+4;n++){
+    int gap=b.w*k-n*advance;
     for(int x=Math.Max(-2,gap-k-2);x<=Math.Min(k,gap+2);x++)
     for(int y=-size/3;y<=b.h*k-size+1;y++){
-     var m=new Model{font=f,size=size,x=x,y=y,n=n,b=b,shapes=shapes,ink=214};
+     var m=new Model{font=f,size=size,advance=advance,x=x,y=y,n=n,b=b,shapes=shapes,ink=214};
      m.cost=Rough(m,350,Math.Min(5,n));local.Add(m);}
    }
    lock(all)all.AddRange(local.OrderBy(m=>m.cost).Take(5));
@@ -246,7 +271,7 @@ partial class Engine {
   var b=m.b;int k=b.k;
   var slices=Enumerable.Range(0,m.n).Select(i=>new Slice(m,i)).ToArray();
   Pick[] path=new Pick[m.n];double[] predicted=new double[b.values.Length];
-  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.size,grid=k,model=ModelName(m.font,m.size)};
+  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.advance,grid=k,model=ModelName(m.font,m.size)};
   double sse=0;
   for(int pass=0;pass<2;pass++){
    Array.Clear(predicted,0,predicted.Length);line.options.Clear();line.raw="";
@@ -289,39 +314,50 @@ partial class Engine {
   for(int j=0;j<m.n;j++)line.detail+=(j+1).ToString("D2")+"  "+line.text[j]+"    "+line.options[j]+Environment.NewLine;
   return line.error;
  }
+ IEnumerable<List<Model>> Candidates(Band b){
+  var first=Guess(b,0);
+#if PORTABLE
+  yield return first;
+#else
+  // Interleave the most promising FreeType and GDI matches, then the remainder.
+  yield return first.Take(1).ToList();
+  var second=Guess(b,3);
+  yield return second.Take(1).ToList();
+  yield return first.Skip(1).Concat(second.Skip(1)).ToList();
+#endif
+ }
  Line Solve(Band b){
   Line winner=null;
-  foreach(int mode in modes){
-  var candidates=Guess(b,mode);
-  foreach(var group in candidates.GroupBy(m=>m.font*100+m.size)){
-   var g=Shapes(group.Key/100,group.Key%100,letters.Length);
-   foreach(var m in group){
-    m.shapes=g;Line line;Fit(m,out line);m.shapes=null;
-    if(winner==null||line.error<winner.error)winner=line;
-    if(winner.error<.8)return winner;
+  foreach(var candidates in Candidates(b)){
+   foreach(var group in candidates.GroupBy(m=>m.font*100+m.size)){
+    var g=Shapes(group.Key/100,group.Key%100,letters.Length);
+    foreach(var m in group){
+     m.shapes=g;Line line;Fit(m,out line);m.shapes=null;
+     if(winner==null||line.error<winner.error)winner=line;
+     if(winner.error<.8)return winner;
+    }
    }
   }
-  if(winner!=null&&winner.error<1.15)break;
-  }return winner;
+  return winner;
  }
  public List<Line> Run(Bitmap bitmap,int size=7){
   var p=new Pixels(bitmap);int k=Grid(p);
 #if PORTABLE
-  var legacy=new List<Line>();
-  if(k<3||k>8)return legacy;
+  if(k<3||k>8)return new List<Line>();
 #else
-  if(k<3||k>8)return Legacy(bitmap,size);
+  if(k==0)return new List<Line>();
+  if(k<3||k>8)return new List<Line>{new Line{coarse=true,text="色块过大，无法可靠区分文字。"}};
   var legacy=k==7?Legacy(bitmap,7):new List<Line>();
   if(legacy.Count>0&&legacy.All(l=>!l.coarse&&l.error<3.6))return legacy;
 #endif
   var bands=Bands(p,k);
-  if(bands.Count==0||bands.Count>16)return legacy;
+  if(bands.Count==0||bands.Count>16)return new List<Line>();
   var found=new List<Line>();
   foreach(var band in bands){
    var l=Solve(band);
-   if(l!=null&&l.error<9)found.Add(l);
+   if(l!=null&&l.error<3)found.Add(l);
   }
-  if(found.Count==0)return legacy;
+  if(found.Count==0)return new List<Line>();
   if(found.Count!=bands.Count)foreach(var l in found)l.detail="Partial result / 部分行未识别"+Environment.NewLine+l.detail;
   return found;
  }

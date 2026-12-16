@@ -4,3 +4,5 @@
 *.dll binary
 *.bin binary
 *.png binary
+*.ico binary
+*.woff2 binary

@@ -1,0 +1,90 @@
+/* A 24px character and its sixteen block averages, aligned with the artwork. */
+.lab{background:#1b1d1b;color:#f7f8f5;margin:100px 0 0}
+.lab>.wrap{display:grid;grid-template-columns:38% 1fr;gap:8%;align-items:center;padding-block:100px}
+.explain h2,.evidence h2{font-size:clamp(34px,3.65vw,58px);line-height:1.13;letter-spacing:-.042em;font-weight:610;text-wrap:balance}
+.explain p,.sourceNote{max-width:65ch;font-size:17px;line-height:1.78;color:var(--muted);margin-top:21px;text-wrap:pretty}
+.explain p{color:#bfc1bb;max-width:34ch}
+.glyphs{display:flex;gap:10px;margin-top:34px}
+.glyphs button{border:1px solid #575953;background:#272926;border-radius:10px;width:68px;height:68px;font:32px/1 'Reader SC',sans-serif}
+.glyphs button:hover{border-color:#a5a5a1}
+.glyphs button[aria-pressed=true]{background:var(--paper);color:#1d1f1c}
+.glyphs button:focus-visible{outline-color:white}
+.loupe{min-width:0}
+.loupe canvas{display:block;width:100%}
+.loupe figcaption{display:flex;justify-content:space-between;color:#c3c5bf;font-size:15px;text-align:center}
+.loupe figcaption span{width:29.2%;overflow-wrap:anywhere}
+.delta{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid #494b47;padding-top:22px;margin-top:36px;font-size:15px;gap:10px}
+.delta output{font:20px var(--mono);white-space:nowrap}
+.evidence{padding-block:110px 92px}
+.sourceNote{max-width:48em}
+.findings{display:grid;grid-template-columns:1fr 1.08fr;gap:8%;margin:56px 0 12px}
+.chart,.case{min-width:0}
+.chart h3{font-size:17px;letter-spacing:-.025em;font-weight:550}
+.series{margin:21px 0 29px}
+.total{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;font-weight:590;font-size:20px;letter-spacing:-.02em}
+.total b{font-weight:540;font-variant-numeric:tabular-nums;letter-spacing:-.04em;font-size:29px}
+.fontRow{display:grid;grid-template-columns:minmax(110px,1.1fr) repeat(8,minmax(0,1fr)) 33px;align-items:center;gap:5px}
+.fontRow span,.caseTitle,.legend{font-family:var(--mono);font-size:13px;letter-spacing:-.02em}
+.fontRow span:last-child{text-align:right}
+.fontRow button{position:relative;min-width:0;height:30px;touch-action:manipulation}
+.fontRow button::before,.legend i{display:block;border-radius:2px}
+.fontRow button::before{content:'';position:absolute;inset:3px 0}
+.fontRow button:hover:before,.fontRow .linked:before{outline:1px solid #1d1e1c;outline-offset:1px}
+.fontRow [aria-pressed=true]:before{outline-width:2px}
+.fontRow button:focus-visible{outline-offset:1px}
+.hit::before,i.hit{background:#30322e}
+.miss::before,i.miss{background:repeating-linear-gradient(130deg,#737773 0 2px,transparent 2px 5px);border:1px solid #8d8f8a}
+.empty::before,i.empty{border:1px solid #b9bbb6;background:#edeeeb}
+.legend,.legend>span{display:flex;align-items:center;gap:7px}
+.legend{flex-wrap:wrap;gap:12px 19px;font-family:inherit;color:#545751;font-size:14px}
+.legend i{width:14px;height:14px}
+.chart p,#noReport{color:var(--muted);font-size:14px;line-height:1.6;margin-top:14px}
+.case{border-top:1px solid var(--line);padding-top:12px}
+.caseTitle,.caseTitle div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.caseTitle a{line-height:1.7;white-space:pre-wrap}
+.caseTitle a:hover{text-decoration:underline;text-underline-offset:3px}
+.caseTitle button{border-radius:50%;border:1px solid var(--line);width:36px;height:36px;font:19px Inter}
+.caseTitle button:hover{background:var(--dim);border-color:#999}
+.fixture{background:#f4f4f4;margin:16px 0 14px;border:1px solid #e2e3df;border-radius:8px;overflow:hidden}
+#inputPicture{width:100%;display:block;image-rendering:pixelated}
+#record{display:grid;grid-template-columns:max-content 1fr;align-items:center;margin:0 0 24px}
+#record dt,#record dd{border-bottom:1px solid var(--line);margin:0;min-height:67px;align-content:center;height:100%;padding-block:13px}
+#record dt{color:var(--muted);font-size:14px;padding-right:22px}
+#record dd{font-size:clamp(19px,1.9vw,27px);font-weight:510;line-height:1.6}
+#record dd.noMatch{font-size:17px;color:var(--muted)}
+#record mark{color:#943d1a;background:#f5e5d8;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#replay{font-size:15px}
+@media(max-width:1050px){
+  .findings{gap:5%}
+  .fontRow{gap:4px}
+  .fontRow span{font-size:12px}
+  .lab>.wrap{grid-template-columns:40% 1fr;gap:5%}
+  .lab>.wrap,.evidence{padding-block:77px}
+}
+@media(max-width:800px){
+  .lab{margin-top:60px}
+  .lab>.wrap,.findings{display:flex;flex-direction:column;align-items:stretch;gap:32px}
+  .lab>.wrap,.evidence{padding-block:56px}
+  .explain p,.sourceNote{font-size:15px;max-width:none;margin-top:16px}
+  .explain h2,.evidence h2{font-size:clamp(28px,6.7vw,46px)}
+  .glyphs{margin-top:21px}
+  .glyphs button{width:56px;height:56px;font-size:26px}
+  .loupe{width:min(100%,550px);align-self:center}
+  .loupe figcaption,.delta{font-size:13px}
+  .delta{margin-top:24px;padding-top:18px}
+  .delta output{font-size:16px}
+  .findings{margin-top:32px;gap:35px}
+  .fontRow{grid-template-columns:minmax(84px,1.2fr) repeat(8,minmax(0,1fr)) 27px;gap:4px}
+  .fontRow button{height:35px}
+  .fontRow span,.caseTitle{font-size:12px}
+  .series{margin:17px 0 20px}
+  .total b{font-size:25px}
+  .total{font-size:18px}
+  #record dt{font-size:13px;padding-right:13px}
+  #record dd{font-size:clamp(17px,4.6vw,23px)}
+  #record dt,#record dd{min-height:55px}
+  .legend{font-size:13px}
+  .caseTitle button{width:40px;height:40px}
+  .caseTitle a{max-width:240px}
+  #replay,.evidence .inline{min-height:42px;line-height:42px}
+}

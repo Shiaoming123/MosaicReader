@@ -1,129 +1,131 @@
+<div align="center">
+
 # MosaicReader
 
-**在本机推测马赛克截图中的中文，并逐字核对。**
+**把候选字也打一次马赛克，看看哪一个更像。**
 
-简体中文 · [English](README.en.md)
+[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
 
-## macOS 和 Linux 预览版
+简体中文 · [English](README.en.md) · [Apache 2.0](LICENSE)
 
-[下载 v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · 两个平台均提供 ARM64 和 x64，已包含 .NET 运行时。
+[![进入 MosaicReader 网页版。马赛克之下，还剩多少信息？](docs/assets/preview.png)](https://shiaoming123.github.io/MosaicReader/)
 
-- macOS 请按芯片选择 Apple Silicon（osx-arm64）或 Intel（osx-x64），解压后打开 MosaicReader.app。仅本地签名，未经 Apple 公证，系统可能阻止首次启动。
-- Linux 需图形桌面（X11 或 XWayland）及中文字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk`，解压 tar.gz 后进入目录运行 `./MosaicReader`。
-- 点击“打开图片”，选择压缩包里的 sample.png，预期为“春天到了去看海”。可编辑结果、选择候选字和复制全文。只处理不超过 1600 万像素的图片。
-- 默认匹配 macOS 中文字体或 Linux Noto CJK，可用环境变量 `MOSAIC_FONT` 指定本机中文字体文件。字体不一致可能导致误识别或无结果，包括下方的 Windows 样图。Windows 的 GDI 和旧版回退算法、拖放及粘贴图片功能未移植。
-- 源码构建需 .NET 10 SDK，在对应架构上运行 `bash desktop/package.sh osx-arm64`（按需替换为 osx-x64、linux-x64 或 linux-arm64）。Linux 构建测试另需 xvfb 和 xauth。
+</div>
 
-## Windows 预览版
+MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找出字体、字号和色块位置，再把候选文字渲染、打码，和截图逐块比较。你可以点开任意一个字，核对原图、替换候选、撤销，最后复制修订结果。
 
-Windows x64 · 离线处理 · 简体中文识别 · 实验性自动适配
+**第一次用，建议先试[这个例子](https://shiaoming123.github.io/MosaicReader/#case-20)。** 同一张图，Windows 读出了「周未然打算周末出门」，测试用的浏览器却把「周」读成了「芮」。你可以看见每一个错字，也可以用自己的设备再跑一次。
 
-MosaicReader 通过渲染候选文字、模拟相同的均值马赛克，再比较色块来寻找可能的原文。适合研究打码文字的信息泄露，以及核对自己有权查看的截图。图片质量和字体匹配会明显影响结果，输出应逐字检查。
+## 从一张图开始
 
-[下载 Windows x64 预览版](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.0) · [Sample PNG](docs/sample.png) · [Tests](docs/evaluation.md)
+| 入口 | 适合的场景 | 准备工作 |
+|---|---|---|
+| [网页版](https://shiaoming123.github.io/MosaicReader/) | 快速试用、框选文字、手动指定字体或色块 | 使用新版浏览器，无需账户或 API 密钥 |
+| [Windows x64 · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 离线使用，处理常见 Windows 中文字体 | 解压约 1.53 MiB 的 ZIP，保留同目录的 `freetype.dll` |
+| [macOS / Linux · v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) | 使用系统本地中文字体 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
 
-![MosaicReader — zh](docs/zh.png)
+1. 打开[交互样例](https://shiaoming123.github.io/MosaicReader/#demo)。切换 4、6、8 像素色块，拖动滑块对比打码前后。滑块展示已知原文。
+2. 点击「用这张图实际识别」。识别器会读取打码后的像素，预选样例字体，自动搜索字号和网格。换成自己的图片时，建议先用原尺寸 PNG。
+3. 点选结果里的字。左侧定位对应色块，右侧列出候选。图中选中的是「修」。如果没找到文字，先框选一行，再试试指定原始字体。
 
-[快速开始](#快速开始) · [适用范围](#适用范围) · [识别原理](#识别原理) · [构建](#从源码构建) · [扩展计划](docs/roadmap.md)
+[![网页实测。左侧是放大的合成截图，右侧选择「修」并展开候选字](docs/assets/workspace.png)](https://shiaoming123.github.io/MosaicReader/#case-06)
 
-## 你可以做什么
+网页版和 Windows v0.4 均可切换简体中文、繁體中文、English、日本語、한국어。**识别以简体中文为主**。网页另外提供繁体中文、日语、韩语和等宽英文实验模式，准确度各不相同。
 
-- 打开、拖入或粘贴截图，在本机完成识别。
-- 自动试探马赛克网格、字体、字号和文字位置。
-- 点击识别文字，定位原图对应色块，检查逐字候选。
-- 选择候选或手动改字，撤销修改，复制修订后的全文。
-- 查看初始像素候选和匹配误差，保留判断依据。
-- 切换简体中文和英文界面。
+## 它能读对多少
 
-**界面语言和识别语种是独立功能。当前识别字集与词频主要面向简体中文。**
+我们用 Windows TextRenderer 生成了 24 张简体中文图片，共 201 个字位。三种字体各 8 张，字号 16–24 像素，均值色块边长 3–8 像素。每次都让程序自己估计参数，记录未经修订的输出。
 
-## 快速开始
+| 同一批输入 | 微软雅黑 | 宋体 | 黑体 | 整句正确 | 读错 / 拒识 | 字符错误率 |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows v0.3.0 | 8/8 | 8/8 | 5/8 | 21/24 | 2 / 1 | 9.95% |
+| **Windows v0.4.0** | **8/8** | **8/8** | **8/8** | **24/24** | **0 / 0** | **0%** |
+| 网页版 · Chromium 151 | 8/8 | 8/8 | 3/8 | 19/24 | 2 / 3 | 15.92% |
 
-1. 从本仓库的 Releases 下载 Windows x64 压缩包。
-2. 将完整压缩包解压到一个目录，保留 `MosaicReader.exe` 与 `freetype.dll` 的相对位置。
-3. 运行 `MosaicReader.exe`，打开一张原尺寸 PNG 截图。
-4. 点击结果中的字核对候选，需要时修改后复制全文。
+[![24 张图的实测。浏览器未能准确读出 5 张黑体图，点开可逐张检查](docs/assets/proof.png)](https://shiaoming123.github.io/MosaicReader/#case-20)
 
-运行环境为 Windows x64、.NET Framework 4.8，以及本机安装的相关中文字体。普通使用无需 Python、显卡或联网。发布包未签名。
+| 逐张重试 | 真实输入条件 | 已知原文 | 浏览器初始输出 |
+|---|---|---|---|
+| [06 · 读对](https://shiaoming123.github.io/MosaicReader/#case-06) | 微软雅黑 21 px，7 × 7 | 木匠正在修纸风筝 | 木匠正在修纸风筝 |
+| [20 · 误读](https://shiaoming123.github.io/MosaicReader/#case-20) | 黑体 19 px，6 × 6 | 周未然打算周末出门 | **芮**未然打**蓉吉**末**绂**门 |
+| [17 · 拒识](https://shiaoming123.github.io/MosaicReader/#case-17) | 黑体 16 px，3 × 3 | 这张票不能再使用 | 未返回文字 |
+
+**这组数据只说明受控条件下的表现。** 文字为合成短句，字体与开发环境相近。换成 Pillow 绘制的另一组 12 张图，同一浏览器只读对了 6 张。拒识的正例按整句缺失计入字符错误率。没有真实原文的私人截图不参与计分。
+
+- 同机按相同顺序运行，Windows 识别引擎的单图耗时中位数从 911.5 ms 降到 594 ms，约少 35%。这里不含程序启动和文件解码。
+- 网页版从导入到显示结果的中位数为 920 ms，已完成页面资源加载。这一计时包括图片解码、界面更新和测试工具开销。
+- 另有 40 张回归图。Windows 发布包读对了 36 张文字图，4 张干扰图均未返回文字。浏览器在同组中读对 27 张文字图，4 张干扰图也均未返回文字。
+
+[Windows 评测](docs/evaluation.md) · [浏览器评测](docs/browser.md) · [挑战集与复现方法](tests/challenge.md) · [回归测试](tests/README.md)
+
+## 色块里还剩下什么
+
+一个 24 × 24 像素的字，如果每 6 × 6 像素取一次平均，就只剩 16 个数。黑色笔画覆盖得多的地方，色块通常更暗。试着把「宁」「字」「守」分别做同样处理，就能看到它们的差异。
+
+[![选择「宁」「字」「守」，比较模拟色块和样本之间的亮度差](docs/assets/how.png)](https://shiaoming123.github.io/MosaicReader/#how)
+
+实际截图更复杂。一个色块可能跨过两个字，文字起点也很少刚好落在网格线上。识别器先找规则网格，再搜索字形、字号和位置，最后对整行的相邻字一起评分。简体中文可以借助从 [jieba](https://github.com/fxsjy/jieba) 词典提取的统计数据。网页里标记小圆点的字还可查看上下文建议，自行决定是否采纳。
+
+**读起来通顺也可能是错的。** 匹配误差描述像素差异，无法换算成正确概率。二次缩放、JPEG 压缩、未知字体、模糊和过粗色块都可能导致误读或拒识。纯色覆盖没有可供这套方法比较的字形信息。
+
+## 数据留在哪里
+
+网页首次打开会加载本站的程序、字体、词频和公开测试图。你选的截图和本机字体文件在当前浏览器处理。应用只把界面语言偏好写入本地存储。复制结果会写入系统剪贴板。[断网测试](docs/browser.md)覆盖了导入、识别、修改和样例重试，测试期间没有新增 HTTP 请求。刷新网页仍可能需要联网。
+
+Windows 版可完全离线运行。两个版本都不需要显卡、模型文件或云端账号。仅检查有权查看的图片。分享截图时，建议用不透明色块覆盖敏感内容，导出不带原始图层的图片并重新打开检查。
+
+## 桌面版
+
+<details>
+<summary><b>Windows 使用说明与快捷键</b></summary>
+
+运行环境为 Windows x64、.NET Framework 4.8 和相应的中文字体。预览包未签名，可对照发布页的 `SHA256SUMS.txt` 校验 ZIP。运行 `MosaicReader.exe`，打开随包的 [sample.png](docs/sample.png)，预期可以读到三行文字，第一行为「春天到了去看海」。
+
+![Windows 预览版识别三行打码文字](docs/zh.png)
 
 | 操作 | 用法 |
-| --- | --- |
-| 打开图片 | 打开按钮或 `Ctrl + O` |
-| 粘贴图片 | 粘贴按钮或 `Ctrl + V` |
-| 核对字位 | 点击文字，或使用左右方向键 |
-| 修订 | 点击候选，或输入一个字后确认 |
-| 撤销 | 撤销按钮或 `Ctrl + Z` |
-| 复制全文 | 复制按钮或 `Ctrl + C`，包含当前修订和原始换行 |
-| 查看原图 | 滚轮缩放、拖动平移、双击恢复 |
+|---|---|
+| 打开、粘贴 | `Ctrl + O`、`Ctrl + V`，也可拖入图片 |
+| 定位字位 | 点击结果或按左右方向键 |
+| 修订、撤销 | 点候选或输入一个字后回车，`Ctrl + Z` 撤销 |
+| 复制全文 | `Ctrl + C`，包含修订和换行 |
+| 查看原图 | 滚轮缩放，拖动平移，双击恢复 |
 
-复制会写入 Windows 剪贴板。截图和修订保留在当前进程内，关闭窗口前请复制需要的结果。
+Windows 自适应路径尝试微软雅黑、宋体、黑体，字号 16–24 px，方形色块 3–8 px。保留原 21 px 微软雅黑与 7 px 色块匹配路径。
 
-## 适用范围
+</details>
 
-自动适配属于实验功能。以下是搜索范围，不代表其中每个组合都能正确识别。
+<details>
+<summary><b>macOS 和 Linux 预览版</b></summary>
 
-| 项目 | 当前范围 |
-| --- | --- |
-| 文字 | 浅底深色、横排、以简体中文为主 |
-| 字体 | 本机微软雅黑、宋体、黑体 |
-| 字号 | 16–24 像素 |
-| 色块 | 3–8 像素的方形均值马赛克 |
-| 兼容路径 | 原有 21 像素微软雅黑、7 像素色块匹配 |
-| 界面 | 简体中文、英文 |
+- macOS 按芯片选择 Apple Silicon 或 Intel。解压后打开 `MosaicReader.app`。仅做本地签名，未经 Apple 公证，系统可能阻止首次打开。
+- Linux 需要 X11 或 XWayland 及中文字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。解压 tar.gz 后运行 `./MosaicReader`。
+- 打开对应压缩包中的 `sample.png`，预期为「春天到了去看海」。图片上限为 1600 万像素。可以用环境变量 `MOSAIC_FONT` 指定本地中文字体。
+- v0.3.1 没有移植 Windows 的 GDI、旧版回退、拖放及粘贴图片功能。表中的 Windows 结果不适用于这些版本。[新版源码](desktop)增加了多语言界面，并把单个输入文件限制为 64 MiB。
 
-优先使用未缩放的 PNG，将无关界面裁掉。JPEG 压缩、截图二次缩放、模糊、非均值滤镜、未知字体和混合排版可能导致误读或拒绝识别。纯色覆盖不能通过这套像素匹配恢复。
+</details>
 
-通顺的句子仍可能有错字。匹配误差是模拟色块与观测色块的差异，不能换算为正确率。词频排序可能改变像素首选，逐字候选可供复核。
+## 本地运行与构建
 
-## 识别原理
+网页使用原生 JavaScript 模块。克隆仓库后，在根目录运行以下命令，访问 [本机页面](http://127.0.0.1:8000/)。无需 npm 构建。
 
-```mermaid
-flowchart LR
-    A[原尺寸截图] --> B[检测色块网格和文字行]
-    B --> C[搜索字体、字号和位置]
-    C --> D[候选字渲染与模拟打码]
-    D --> E[跨字色块匹配与词频排序]
-    E --> F[推测文字和候选]
-    F --> G[人工核对与修订]
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-网格和字符宽度不必整除。自适应路径按整行坐标计算字形覆盖范围，相邻字符共同解释跨界色块。词频提供相邻字的排序信息，当前版本没有附带大语言模型或自动下载模型。
-
-### 结果与测试
-
-12 条留出短句、两种绘制方式，共 24 张合成 PNG。测试条件接近内置渲染器，不能代表任意聊天截图。
-
-| Renderer | Exact / 整句正确 | CER / 字符错误率 | Median |
-|---|---:|---:|---:|
-| Pillow | 12/12 | 0% | 160 ms |
-| Windows | 11/12 | 2.30% | 824.5 ms |
-
-[评测方法与失败样例 / Evaluation](docs/evaluation.md) · [Rust vs C#](bench/results.md)
-
-## 从源码构建
-
-在 Windows x64 上准备 .NET Framework 4.8，进入仓库根目录后执行。
+Windows 在仓库根目录执行下方命令。构建使用 .NET Framework 的系统编译器，默认生成 `MosaicReader.exe`。可给 `build.cmd` 传入自定义 EXE 输出路径。第二条命令使用 Python 打包，普通使用无需 Python。
 
 ```bat
 src\build.cmd
+python src\package-windows.py MosaicReader.exe dist
 ```
 
-构建使用系统 C# 编译器，生成根目录下的 `MosaicReader.exe`。`freetype.dll` 用于自适应路径的字形渲染，系统字体文件由 Windows 提供。词频数据已随源码提供，普通构建无需重新生成。
+macOS 与 Linux 需 .NET 10 SDK。在对应架构上运行 `bash desktop/package.sh osx-arm64`，也可换用 `osx-x64`、`linux-x64`、`linux-arm64`。Linux 构建测试还需要 xvfb 和 xauth。详见[构建工作流](.github/workflows/desktop.yml)。
 
-词频来源为 [jieba](https://github.com/fxsjy/jieba) 词典。程序使用预处理的字频和相邻字频数据，尚未集成 jieba 分词运行时。依赖说明见 [jieba 许可证](LICENSE-jieba.txt) 和 [FreeType 许可证](FTL.txt)。[第三方说明](THIRD_PARTY.md)。项目自身尚未指定开源许可证。
+## 参与项目
 
-## 常见问题
+欢迎提交[可复现的问题](https://github.com/Shiaoming123/MosaicReader/issues)。请附操作系统、字体、图片原始尺寸、色块大小、预期文字和实际结果。建议使用合成图复现，避免发送含私人信息的截图。算法改动请同时报告误读、拒识和耗时变化。
 
-**为什么换一张图就读不准？** 字体渲染、裁边、字间距和打码算法都会改变色块。先保留原始尺寸，减少额外压缩，再检查识别出的参数和逐字候选。
+相关研究包括 [UnPixel](https://github.com/oioio-space/unpixel)、[Unredacter](https://github.com/bishopfox/unredacter) 和 [Depix](https://github.com/spipm/Depixelization_poc)。[路线图](docs/roadmap.md)讨论本机小模型、可选 API 和其他语种。[Rust 与 C# 的对照](bench/results.md)单独测量了候选评分循环。
 
-**能识别英语、日语或繁体中文吗？** 当前字集和词频主要面向简体中文。其他文字需要增加字形、语言排序与独立测试，英文界面不等于英文识别已完成。
-
-**能做网页或在线服务吗？** 可以规划，当前交付是 Windows 桌面程序。浏览器本地处理和服务器上传识别各有成本，方案见 [扩展计划](docs/roadmap.md)。
-
-**能加入本地模型吗？** 可以让小模型在像素候选之间排序，并对完整句子重新打码验证。当前没有内嵌模型，扩展方向和验收条件见 [扩展计划](docs/roadmap.md)。
-
-## 参考与贡献
-
-相关研究包括 [UnPixel](https://github.com/oioio-space/unpixel), [Unredacter](https://github.com/bishopfox/unredacter) 和 [Depix](https://github.com/spipm/Depixelization_poc)。它们展示了通过渲染对照研究像素化文字的方法。README 的信息组织参考了 [LocalSend](https://github.com/localsend/localsend) 的下载、使用、构建和贡献分区。
-
-欢迎提交可复现的问题。请附系统版本、字体、截图原尺寸、已知打码方式、实际与预期结果。尽量用合成句子重现，先检查附件是否含私人内容。识别算法的改进请同时提供失败样例和独立测试结果。
+项目自有代码采用 [Apache License 2.0](LICENSE)，版权声明见 [NOTICE](NOTICE)。字体、FreeType、jieba 数据和其他依赖保留各自的[第三方许可](THIRD_PARTY.md)。

@@ -9,12 +9,16 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Diagnostics;
 
+[assembly:System.Reflection.AssemblyTitle("MosaicReader")]
+[assembly:System.Reflection.AssemblyVersion("0.4.0.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.4.0-preview")]
+
 static class Theme {
  public static Color ink=Color.FromArgb(31,31,29),muted=Color.FromArgb(105,105,100),accent=Color.FromArgb(29,29,27),soft=Color.FromArgb(235,235,231),edge=Color.FromArgb(226,226,222),paper=Color.FromArgb(247,247,245);
  public static float scale=1;
  public static int D(float x){return (int)Math.Round(x*scale);}
- static Dictionary<int,Font> fonts=new Dictionary<int,Font>();
- public static Font F(int n,bool bold=false){int k=bold?-n:n;if(!fonts.ContainsKey(k))fonts[k]=new Font("Microsoft YaHei UI",D(n),bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);return fonts[k];}
+ static Dictionary<string,Font> fonts=new Dictionary<string,Font>();
+ public static Font F(int n,bool bold=false){string k=I18n.Language+"/"+scale.ToString("0.00")+"/"+n+"/"+bold;if(!fonts.ContainsKey(k))fonts[k]=new Font(I18n.FontName,D(n),bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);return fonts[k];}
  public static void Box(Graphics g,Rectangle b,Color fill,int radius,Color? border=null){
  int r=D(radius)*2;if(b.Width<r||b.Height<r)return;
  using(var p=new GraphicsPath()){p.AddArc(b.X,b.Y,r,r,180,90);p.AddArc(b.Right-r,b.Y,r,r,270,90);p.AddArc(b.Right-r,b.Bottom-r,r,r,0,90);p.AddArc(b.X,b.Bottom-r,r,r,90,90);p.CloseFigure();
@@ -39,6 +43,7 @@ class ReaderWindow:Form {
  int D(float n){return Theme.D(n);}
  readonly Surface preview=new Surface(),textArea=new Surface(),words=new Surface();
  readonly Label status=new Label();
+ readonly ToolTip tips=new ToolTip{AutoPopDelay=20000,InitialDelay=400};
  readonly TextBox edit=new TextBox();
  readonly Surface candidates=new Surface();
  ActionButton open,paste,help,clear,copy,undo,reset,zoomIn,zoomOut,fit,apply,info,language;
@@ -51,7 +56,22 @@ class ReaderWindow:Form {
  string Output{get{return string.Join(Environment.NewLine,corrected.Select(a=>new string(a)));}}
  ActionButton Add(string label,int kind,Action action){var b=new ActionButton(label,kind,action);Controls.Add(b);return b;}
  void Pos(Control c,int x,int y,int w,int h){c.SetBounds(x,y,D(w),D(h));}
+ void ShowLanguages(){
+ var menu=new ContextMenuStrip{Font=Theme.F(14)};
+ for(int i=0;i<I18n.Codes.Length;i++){string code=I18n.Codes[i];var item=new ToolStripMenuItem(I18n.Names[i]){Checked=I18n.Language==code};
+ item.Click+=delegate{SetLanguage(code);};menu.Items.Add(item);}
+ menu.Closed+=delegate{if(!IsDisposed)BeginInvoke(new Action(menu.Dispose));};menu.Show(language,new Point(0,-menu.PreferredSize.Height));
+ }
+ public void SetLanguage(string code){
+ if(!I18n.Codes.Contains(code))return;I18n.Language=code;
+ language.Text=I18n.Name+" ▾";Text=I18n.T("MosaicReader   ·   离线文字识别");
+ Font=Theme.F(14);status.Font=Theme.F(13);edit.Font=Theme.F(17);
+ edit.AccessibleName=I18n.T("输入替换字");
+ foreach(Control c in Controls)if(c is ActionButton)c.AccessibleName=I18n.T(c.Text);
+ status.Text=I18n.T(statusSource);tips.SetToolTip(status,status.Text);LayoutUI();Invalidate(true);
+ }
  public ReaderWindow(){
+ Icon=Icon.ExtractAssociatedIcon(typeof(ReaderWindow).Assembly.Location);
  using(var g=CreateGraphics())Theme.scale=Math.Min(g.DpiX/96f,Math.Max(1f,Math.Min(Screen.FromControl(this).WorkingArea.Width/890f,Screen.FromControl(this).WorkingArea.Height/630f)));
  SuspendLayout();DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;Font=Theme.F(14);Text=I18n.T("MosaicReader   ·   离线文字识别");BackColor=Theme.paper;ForeColor=Theme.ink;
  StartPosition=FormStartPosition.CenterScreen;MinimumSize=new Size(D(860),D(610));var area=Screen.FromControl(this).WorkingArea;ClientSize=new Size(Math.Min(D(1080),area.Width-40),Math.Min(D(700),area.Height-70));
@@ -60,16 +80,16 @@ class ReaderWindow:Form {
  copy=Add("复制全文",1,Copy);undo=Add("撤销",2,Undo);reset=Add("还原",2,delegate{if(Has&&Confirm()){Corrected();SelectAt(0,0);}});
  zoomIn=Add("＋",0,()=>Zoom(1.25f));zoomOut=Add("－",0,()=>Zoom(.8f));fit=Add("适应",0,()=>Zoom(0));info=Add("匹配详情",2,Details);
  apply=Add("替换",0,Replace);
- language=Add(I18n.English?"简体中文":"English",2,delegate{I18n.English=!I18n.English;language.Text=I18n.English?"简体中文":"English";Text=I18n.T("MosaicReader   ·   离线文字识别");edit.AccessibleName=I18n.T("输入替换字");status.Text=I18n.T(statusSource);Invalidate(true);});
+ language=Add(I18n.Name+" ▾",2,ShowLanguages);
  Controls.AddRange(new Control[]{preview,textArea,status,edit});
  status.ForeColor=Theme.muted;status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;status.Font=Theme.F(13);
  edit.MaxLength=1;edit.Font=Theme.F(17);edit.TextAlign=HorizontalAlignment.Center;edit.AccessibleName=I18n.T("输入替换字");edit.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){Replace();e.SuppressKeyPress=true;}};
  candidates.BackColor=Color.White;Controls.Add(candidates);candidates.Cursor=Cursors.Hand;
  candidates.Paint+=(s,e)=>{if(!Has)return;int step=candidates.Width/10;
- for(int i=0;i<10;i++){char c=lines[row].options[col][i];bool selected=c==corrected[row][col];var rect=new Rectangle(i*step,0,step-D(5),candidates.Height-1);
+ string opts=lines[row].options[col];for(int i=0;i<Math.Min(10,opts.Length);i++){char c=opts[i];bool selected=c==corrected[row][col];var rect=new Rectangle(i*step,0,step-D(5),candidates.Height-1);
  Theme.Box(e.Graphics,rect,selected?Theme.ink:Theme.paper,7);
  Theme.Text(e.Graphics,c.ToString(),rect,18,selected?Color.White:Theme.ink,false,true);}};
- candidates.MouseClick+=(s,e)=>{int i=e.X/(candidates.Width/10);if(i<10&&Has)Change(lines[row].options[col][i]);};
+ candidates.MouseClick+=(s,e)=>{int i=e.X/(candidates.Width/10);if(Has&&i>=0&&i<Math.Min(10,lines[row].options[col].Length))Change(lines[row].options[col][i]);};
  textArea.AutoScroll=true;textArea.BackColor=Color.White;textArea.Controls.Add(words);words.BackColor=Color.White;
  words.Paint+=DrawWords;words.MouseDown+=(s,e)=>Pick(e.X,e.Y);words.Cursor=Cursors.Hand;
  preview.BackColor=Theme.paper;preview.Paint+=DrawImage;preview.MouseWheel+=(s,e)=>Zoom(e.Delta>0?1.25f:.8f);
@@ -80,7 +100,7 @@ class ReaderWindow:Form {
  AllowDrop=true;DragEnter+=(s,e)=>{if(!busy&&e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
  DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null&&paths.Length>0)Open(paths[0]);};
  Resize+=delegate{LayoutUI();};FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing&&!Confirm())e.Cancel=true;};
- FormClosed+=delegate{if(image!=null)image.Dispose();};
+ FormClosed+=delegate{var old=image;image=null;if(old!=null)old.Dispose();tips.Dispose();};
  init=Task.Run(()=>new Engine());Shown+=Ready;
  ResumeLayout();LayoutUI();RefreshState();Say("正在准备本地字库…");
  }
@@ -96,14 +116,19 @@ class ReaderWindow:Form {
  textArea.Bounds=new Rectangle(right.X+D(20),right.Y+D(72),right.Width-D(40),right.Height-D(267));
  int cy=right.Bottom-D(139),cx=right.Left+D(20),step=(right.Width-D(36))/10;
  candidates.SetBounds(cx,cy,step*10,D(40));
- Pos(edit,cx+D(78),cy+D(67),48,32);Pos(apply,edit.Right+D(8),cy+D(63),62,36);Pos(info,right.Right-D(115),apply.Top,96,36);
- status.Bounds=new Rectangle(x,h-D(49),w-2*x-D(102),D(38));Pos(language,w-x-D(96),h-D(49),96,38);
+ Pos(edit,cx+D(78),cy+D(67),48,32);Pos(apply,edit.Right+D(8),cy+D(63),82,36);Pos(info,right.Right-D(115),apply.Top,96,36);
+ status.Bounds=new Rectangle(x,h-D(49),w-2*x-D(134),D(38));Pos(language,w-x-D(128),h-D(49),128,38);
  foreach(Control b in Controls)if(b is ActionButton)b.BackColor=b.Top<left.Top?Theme.paper:Color.White;
  SizeWords();Invalidate();preview.Invalidate();}
  void T(Graphics g,string s,int x,int y,int w,int h,int n,Color color,bool bold=false){Theme.Text(g,s,new Rectangle(x,y,w,D(h)),n,color,bold);}
  protected override void OnPaint(PaintEventArgs e){
  base.OnPaint(e);var g=e.Graphics;int x=left.Left;
- for(int i=0;i<9;i++){int a=i%3,b=i/3;Theme.Box(g,new Rectangle(x+D(13*a),D(27+13*b),D(10),D(10)),Color.FromArgb(255-20*i,Theme.accent),2);}
+ // The same four-column mark as the web app.
+ for(int i=0;i<12;i++){
+  int a=i%4,b=i/4;
+  int alpha=a==0||a==3||b==1?255:i==1||i==10?140:64;
+  Theme.Box(g,new Rectangle(x+D(10*a),D(29+10*b),D(8),D(8)),Color.FromArgb(alpha,Theme.accent),1);
+ }
  T(g,"MosaicReader",x+D(51),D(20),D(184),46,23,Theme.ink,true);
  T(g,"离线版",x+D(230),D(24),D(80),42,13,Theme.muted);
  foreach(var b in new[]{left,right})Theme.Box(g,b,Color.White,15,Theme.edge);
@@ -115,7 +140,7 @@ class ReaderWindow:Form {
  TextRenderer.DrawText(g,I18n.T(hint.Length>0?hint:"识别后，点击文字即可查看候选并校正。"),Theme.F(14),new Rectangle(right.X+D(23),right.Y+D(143),right.Width-D(46),D(120)),Theme.muted,TextFormatFlags.WordBreak|TextFormatFlags.NoPadding);return;}
  int cy=right.Bottom-D(188);using(var p=new Pen(Theme.edge))g.DrawLine(p,right.Left+D(20),cy,right.Right-D(20),cy);
  T(g,"候选字",right.X+D(20),cy+D(6),D(83),40,15,Theme.ink,true);
- T(g,string.Format("第 {0} 行   /   第 {1} 字     ·     点击替换",row+1,col+1),right.X+D(100),cy+D(6),right.Width-D(115),40,13,Theme.muted);
+ T(g,string.Format(I18n.T("第 {0} 行   /   第 {1} 字     ·     点击替换"),row+1,col+1),right.X+D(100),cy+D(6),right.Width-D(115),40,12,Theme.muted);
  T(g,"手动改字",right.X+D(20),apply.Top,D(72),36,14,Theme.muted);}
  void DrawImage(object sender,PaintEventArgs e){
  var g=e.Graphics;int w=preview.Width,h=preview.Height;
@@ -146,7 +171,7 @@ class ReaderWindow:Form {
  Theme.Text(e.Graphics,corrected[i][j].ToString(),b,20,active?Color.White:changed?Theme.accent:Theme.ink,changed,true);
  if(changed){using(var p=new Pen(active?Color.White:Theme.ink,D(2)))e.Graphics.DrawLine(p,b.Left+D(5),b.Bottom-D(3),b.Right-D(5),b.Bottom-D(3));}else if(lines[i].raw[j]!=lines[i].text[j])using(var brush=new SolidBrush(active?Color.White:changed?Theme.accent:Theme.muted))e.Graphics.FillEllipse(brush,b.X+cw/2-2,b.Bottom-D(5),4,4);
  }y+=Wrap(i)*lh;}}
- void Pick(int x,int y){for(int i=0;i<lines.Count;i++){if(y<Wrap(i)*lh){int j=y/lh*per+x/cw;if(j<lines[i].n)SelectAt(i,j);return;}y-=Wrap(i)*lh;}}
+ void Pick(int x,int y){if(!Has||x<0||y<0)return;for(int i=0;i<lines.Count;i++){if(y<Wrap(i)*lh){int j=y/lh*per+x/cw;if(j<lines[i].n)SelectAt(i,j);return;}y-=Wrap(i)*lh;}}
  void SelectAt(int i,int j){row=i;col=j;edit.Clear();RefreshState();words.Focus();
  int y=(Enumerable.Range(0,row).Sum(a=>Wrap(a))+col/per)*lh;
  int top=-textArea.AutoScrollPosition.Y;
@@ -162,7 +187,7 @@ class ReaderWindow:Form {
  candidates.Visible=Has;candidates.Invalidate();
  if(Has)Say(metrics+(Dirty()?"    ·    已修订":"")+"    ·    小点表示像素首选不同");
  words.Invalidate();preview.Invalidate();Invalidate();}
- string statusSource="";void Say(string s){statusSource=s;status.Text=I18n.T(s);}
+ string statusSource="";void Say(string s){statusSource=s;status.Text=I18n.T(s);tips.SetToolTip(status,status.Text);}
  bool Dirty(){return Has&&corrected.Where((a,i)=>new string(a)!=lines[i].text).Any();}
  bool Confirm(){return !Dirty()||MessageBox.Show(this,I18n.T("放弃本次手动修改？"),I18n.T("确认操作"),MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;}
  void Change(char ch){if(!Has||ch==corrected[row][col])return;history.Push(Tuple.Create(row,col,corrected[row][col]));corrected[row][col]=ch;SelectAt(row,col);}
@@ -171,8 +196,8 @@ class ReaderWindow:Form {
  void Corrected(){history.Clear();corrected=lines.Select(l=>l.text.ToCharArray()).ToList();}
  void Copy(){if(!Has)return;try{Clipboard.SetText(Output);Say("已复制当前全文，保留识别时的换行。");}catch{Say("剪贴板暂时不可用，请重试。");}}
  void Help(){MessageBox.Show(this,I18n.T("help"),I18n.T("使用说明"));}
- void Details(){if(!Has)return;using(var f=new Form{Text=I18n.T("初始推测与像素候选"),Size=new Size(D(580),D(540)),StartPosition=FormStartPosition.CenterParent,Font=Font}){
- f.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,BackColor=Color.White,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=string.Join("\r\n",lines.Select(l=>l.ToString()))});f.ShowDialog(this);}}
+ void Details(){if(!Has)return;using(var f=new Form{Text=I18n.T("初始推测与像素候选"),Size=new Size(D(660),D(540)),StartPosition=FormStartPosition.CenterParent,Font=Font}){
+ f.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,BackColor=Color.White,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Text=string.Join("\r\n",lines.Select(l=>I18n.Detail(l.ToString())))});f.ShowDialog(this);}}
  protected override bool ProcessCmdKey(ref Message m,Keys keys){
  if(keys==(Keys.Control|Keys.O)){Choose();return true;}
  if(!edit.Focused){
@@ -197,9 +222,23 @@ class ReaderWindow:Form {
  lines=data;Corrected();metrics=(lines.Any(l=>l.detail.StartsWith("Partial result"))?"部分行未识别   ·   ":"")+lines.Count+" 行   ·   "+lines.Sum(l=>l.n)+" 字位   ·   "+sw.ElapsedMilliseconds+" ms   ·   "+string.Join(" / ",lines.Select(l=>l.model+" · "+l.grid+"×"+l.grid).Distinct())+(lines.Any(l=>l.error>6)?"   ·   误差较大，请核对":"   ·   结果为推测");
  row=col=0;edit.Clear();SizeWords();textArea.AutoScrollPosition=Point.Empty;}}
  catch(Exception ex){if(!IsDisposed){hint=ex.Message;Say("分析失败");}}finally{busy=false;if(!IsDisposed){RefreshState();if(Has)words.Focus();}}}
+ protected override void WndProc(ref Message m){
+ const int WM_DPICHANGED=0x02E0;
+ if(m.Msg==WM_DPICHANGED){
+ float newScale=(m.WParam.ToInt32()&65535)/96f;
+ if(newScale>0){Theme.scale=newScale;Font=Theme.F(14);status.Font=Theme.F(13);edit.Font=Theme.F(17);
+ MinimumSize=new Size(D(860),D(610));
+ var r=(NativeRect)Marshal.PtrToStructure(m.LParam,typeof(NativeRect));
+ Bounds=Rectangle.FromLTRB(r.left,r.top,r.right,r.bottom);LayoutUI();Invalidate(true);}
+ m.Result=IntPtr.Zero;return;
+ }
+ base.WndProc(ref m);
+ }
+ [StructLayout(LayoutKind.Sequential)]struct NativeRect{public int left,top,right,bottom;}
+ [DllImport("shcore.dll")]static extern int SetProcessDpiAwareness(int awareness);
  [DllImport("user32.dll")]static extern bool SetProcessDPIAware();
  [STAThread]public static void Main(string[] args){
- SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+ try{SetProcessDpiAwareness(2);}catch{SetProcessDPIAware();}Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
  try{var win=new ReaderWindow();if(args.Length>0)win.Shown+=delegate{win.Open(args[0]);};Application.Run(win);}
  catch(Exception ex){MessageBox.Show(ex.Message,"MosaicReader");}}
 }

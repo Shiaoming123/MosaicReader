@@ -20,11 +20,15 @@ class App : Application {
  [STAThread]
  public static int Main(string[] args){
   Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-  if(args.Length==2&&args[0]=="--check"){
+  if(args.Length==2&&args[0]=="--test-sample"){
+   var engine=new Engine();
+   using(var sample=engine.Sample())
+   using(var png=sample.Encode(SKEncodedImageFormat.Png,100))
+    System.IO.File.WriteAllBytes(args[1],png.ToArray());
    using var bitmap=SKBitmap.Decode(args[1])??throw new Exception("Cannot decode image");
-   var lines=new Engine().Run(bitmap);
+   var lines=engine.Run(bitmap);
    foreach(var line in lines)Console.WriteLine(line.model+" "+line.text);
-   return lines.Count==0?1:0;
+   return lines.Count==1&&lines[0].text=="春天到了去看海"?0:1;
   }
   return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
  }

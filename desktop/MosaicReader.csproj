@@ -6,7 +6,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Program.cs;Window.cs;../src/Reader.cs;../src/Adaptive.cs"/>
+    <Compile Include="Program.cs;Sample.cs;Window.cs;../src/Reader.cs;../src/Adaptive.cs"/>
     <EmbeddedResource Include="../src/words.bin" LogicalName="words.bin"/>
     <PackageReference Include="Avalonia.Desktop" Version="11.3.9"/>
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.9"/>

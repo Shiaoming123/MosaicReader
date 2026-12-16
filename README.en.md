@@ -4,6 +4,18 @@
 
 [简体中文](README.md) · English
 
+## macOS and Linux preview
+
+[Download v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) for ARM64 or x64. Includes the .NET runtime.
+
+- macOS users should extract the Apple Silicon (osx-arm64) or Intel (osx-x64) ZIP and open MosaicReader.app. Ad hoc signed, without Apple notarization. macOS may block first launch.
+- Linux requires X11 or XWayland and Chinese fonts. On Ubuntu use `sudo apt install fonts-noto-cjk`. Extract the tar.gz, enter the directory and run `./MosaicReader`.
+- Open the bundled sample.png and expect “春天到了去看海”. Edit text, choose candidates and copy the result. Images are limited to 16 megapixels.
+- Uses local macOS Chinese fonts or Linux Noto CJK. Set `MOSAIC_FONT` to a Chinese font file to override. Different fonts can produce incorrect or empty results, including for the Windows sample below. GDI, legacy fallback, image paste and drag-and-drop are Windows only.
+- Build with .NET 10 SDK using `bash desktop/package.sh osx-arm64` on the matching architecture. Other targets are osx-x64, linux-x64 and linux-arm64. Linux tests require xvfb and xauth.
+
+## Windows preview
+
 Windows x64 · Offline processing · Simplified Chinese recognition · Experimental automatic calibration
 
 MosaicReader renders candidate text, applies mean pixelation, and compares the resulting blocks with the screenshot. It helps investigate information retained by pixelated text and inspect images you are authorized to read. Image quality and rendering details affect the output. Review each character before using a result.

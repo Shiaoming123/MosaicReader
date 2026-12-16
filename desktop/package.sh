@@ -24,7 +24,13 @@ if [[ $rid == osx-* ]]; then
 PLIST
 fi
 dotnet publish desktop/MosaicReader.csproj -c Release -r "$rid" --self-contained -o "$bin" -p:DebugType=None
-cp LICENSE-jieba.txt THIRD_PARTY.md docs/sample.png README*.md "$root/"
+"$bin/MosaicReader" --test-sample "$root/sample.png"
+cp -R desktop/licenses "$root/"
+packages=${NUGET_PACKAGES:-$HOME/.nuget/packages}
+cp "$packages/skiasharp/2.88.9/LICENSE.txt" "$root/licenses/SkiaSharp.txt"
+cp "$packages/skiasharp/2.88.9/THIRD-PARTY-NOTICES.txt" "$root/licenses/"
+cp "$packages/harfbuzzsharp/8.3.1.1/LICENSE.txt" "$root/licenses/HarfBuzzSharp.txt"
+cp LICENSE-jieba.txt THIRD_PARTY.md README*.md "$root/"
 cp "$(dirname "$(realpath "$(command -v dotnet)")")"/{LICENSE,ThirdPartyNotices}.txt "$root/"
 if [[ $rid == osx-* ]]; then
   codesign --force --deep --sign - "$root/MosaicReader.app"
@@ -35,4 +41,3 @@ else
   MOSAIC_SMOKE_TEST=1 xvfb-run -a "$bin/MosaicReader"
   tar czf "$name.tar.gz" -C "$out" "$name"
 fi
-"$bin/MosaicReader" --check "$root/sample.png"

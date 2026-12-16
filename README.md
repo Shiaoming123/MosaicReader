@@ -4,6 +4,18 @@
 
 简体中文 · [English](README.en.md)
 
+## macOS 和 Linux 预览版
+
+[下载 v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · 两个平台均提供 ARM64 和 x64，已包含 .NET 运行时。
+
+- macOS 请按芯片选择 Apple Silicon（osx-arm64）或 Intel（osx-x64），解压后打开 MosaicReader.app。仅本地签名，未经 Apple 公证，系统可能阻止首次启动。
+- Linux 需图形桌面（X11 或 XWayland）及中文字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk`，解压 tar.gz 后进入目录运行 `./MosaicReader`。
+- 点击“打开图片”，选择压缩包里的 sample.png，预期为“春天到了去看海”。可编辑结果、选择候选字和复制全文。只处理不超过 1600 万像素的图片。
+- 默认匹配 macOS 中文字体或 Linux Noto CJK，可用环境变量 `MOSAIC_FONT` 指定本机中文字体文件。字体不一致可能导致误识别或无结果，包括下方的 Windows 样图。Windows 的 GDI 和旧版回退算法、拖放及粘贴图片功能未移植。
+- 源码构建需 .NET 10 SDK，在对应架构上运行 `bash desktop/package.sh osx-arm64`（按需替换为 osx-x64、linux-x64 或 linux-arm64）。Linux 构建测试另需 xvfb 和 xauth。
+
+## Windows 预览版
+
 Windows x64 · 离线处理 · 简体中文识别 · 实验性自动适配
 
 MosaicReader 通过渲染候选文字、模拟相同的均值马赛克，再比较色块来寻找可能的原文。适合研究打码文字的信息泄露，以及核对自己有权查看的截图。图片质量和字体匹配会明显影响结果，输出应逐字检查。

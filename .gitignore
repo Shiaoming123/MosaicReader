@@ -5,3 +5,7 @@
 .local/
 target/
 __pycache__/
+
+._*
+desktop/bin/
+desktop/obj/

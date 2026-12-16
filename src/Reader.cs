@@ -2,10 +2,14 @@ using System;
 using System.IO;
 using System.Text;
 using System.Linq;
+#if PORTABLE
+using SkiaSharp;
+#else
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Windows.Forms;
+#endif
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -21,14 +25,23 @@ class Line {
 }
 class Pixels {
  public int w,h;public byte[] p;
+#if PORTABLE
+ public Pixels(SKBitmap b){
+  w=b.Width;h=b.Height;p=new byte[checked(w*h)];
+  var pixels=b.Pixels;
+  for(int i=0;i<p.Length;i++)p[i]=pixels[i].Green;
+ }
+#else
  public Pixels(Bitmap b,int channel=1){w=b.Width;h=b.Height;var r=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
  try{p=new byte[w*h];var buf=new byte[w*4];for(int y=0;y<h;y++){Marshal.Copy(IntPtr.Add(r.Scan0,y*r.Stride),buf,0,buf.Length);for(int x=0;x<w;x++)p[y*w+x]=buf[4*x+channel];}}finally{b.UnlockBits(r);}}
+#endif
  public int At(int x,int y){return x<0||y<0||x>=w||y>=h?255:p[y*w+x];}
  public int Phase(int step,bool vertical,out int count){
  int[] votes=new int[step];int len=vertical?h:w;
  for(int k=0;k<(vertical?w:h);k++){int last=0;
  for(int j=1;j<len;j++){int a=vertical?j*w+k:k*w+j;if(p[a]!=p[a-(vertical?w:1)]){if(j-last==step&&last>0)votes[j%step]++;last=j;}}}
  count=votes.Max();return Array.IndexOf(votes,count);}
+#if !PORTABLE
  public List<Line> Detect(int block){
  var lines=new List<Line>();int cx,cy;int ox=Phase(block,false,out cx),oy=Phase(block,true,out cy);
  if(cx<14||cy<14)return lines;
@@ -72,10 +85,10 @@ class Pixels {
  }
  return lines;
  }
+#endif
 }
 partial class Engine{
  public string letters;public int[] freq=new int[65536];Dictionary<int,int> pairs=new Dictionary<int,int>();
- public byte[][] glyph;public int stride,block;
  public Engine(){
  using(var r=new BinaryReader(typeof(Engine).Assembly.GetManifestResourceStream("words.bin"))){
  while(r.BaseStream.Position<r.BaseStream.Length){int a=r.ReadUInt16(),b=r.ReadUInt16(),f=r.ReadInt32();if(b==0)freq[a]=f;else pairs[a*65536+b]=f;}}
@@ -83,6 +96,10 @@ partial class Engine{
  var gb=Encoding.GetEncoding(936);for(int i=176;i<=247;i++)for(int j=161;j<=254;j++){
  char c=gb.GetString(new byte[]{(byte)i,(byte)j})[0];if(c>=0x4e00&&c<=0x9fff)sb.Append(c);}
  letters=new string(sb.ToString().Distinct().OrderByDescending(c=>freq[c]).ToArray());
+#if PORTABLE
+ LoadFonts();
+ }
+#else
  glyph=new byte[letters.Length][];var buffer=new byte[4096];
  using(var f=new Font("Microsoft YaHei",21,FontStyle.Regular,GraphicsUnit.Pixel))
  using(var b=new Bitmap(32,32)){
@@ -93,6 +110,7 @@ partial class Engine{
  for(int x=0;x<1024;x++){a[x]=(byte)(255-buffer[4*x+2]);a[x+1024]=(byte)(255-buffer[4*x+1]);}}
  finally{b.UnlockBits(bits);}}}
  }}
+ public byte[][] glyph;public int stride,block;
  public int[] Template(int i,int dx,int dy,int rows){
  int offset=dx>=10?0:1024;dx=dx>=10?dx-10:dx;int[] a=new int[(stride+2)*rows];var g=glyph[i];
  for(int y=4;y<27;y++){int r=y+dy;if(r<0||r>=block*rows)continue;int t=r/block*(stride+2);
@@ -136,8 +154,10 @@ partial class Engine{
  lock(gate){if(score<best||(score==best&&dy<l.dy)){best=score;l.dx=dx;l.dy=dy;l.ink=k;}}}
  }});
  }
+#endif
  double Prior(int id){return Math.Log(1+freq[letters[id]]);}
  double Pair(int i,int j){int n;if(!pairs.TryGetValue(letters[i]*65536+letters[j],out n))return 0;return Math.Min(10,Math.Log(n+1)*.85);}
+#if !PORTABLE
  public void Read(Line l){
  Align(l);var bank=Templates(l.dx,l.dy,l.rows,letters.Length);
  var lists=new List<Choice[]>();var detail=new StringBuilder();int st=stride+2;
@@ -182,4 +202,5 @@ partial class Engine{
  if(match!=null){Array.Copy(match,t,t.Length);l.detail+="同图重复字形补全了缺失的底部色块。"+Environment.NewLine;}
  }
  foreach(var l in ls)Read(l);return ls;}
+#endif
 }

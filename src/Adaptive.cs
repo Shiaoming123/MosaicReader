@@ -3,11 +3,50 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.IO;
+#if PORTABLE
+using SkiaSharp;
+using Bitmap=SkiaSharp.SKBitmap;
+#else
 using System.Drawing;
+#endif
 using System.Threading.Tasks;
 
 [assembly:DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory|DllImportSearchPath.System32)]
 partial class Engine {
+#if PORTABLE
+ readonly List<SKTypeface> fonts=new List<SKTypeface>();
+ void LoadFonts(){
+  void Add(SKTypeface face){
+   if(face==null)return;
+   if(face.GetGlyph('中')==0||fonts.Any(f=>f.FamilyName==face.FamilyName)){face.Dispose();return;}
+   fonts.Add(face);
+  }
+  string path=Environment.GetEnvironmentVariable("MOSAIC_FONT");
+  if(!string.IsNullOrWhiteSpace(path)){
+   Add(SKTypeface.FromFile(path));
+   if(fonts.Count==0)throw new IOException("Invalid Chinese font / 无法载入中文字体: "+path);
+   return;
+  }
+  if(OperatingSystem.IsMacOS()){
+   Add(SKTypeface.FromFamilyName("PingFang SC"));
+   Add(SKTypeface.FromFamilyName("Songti SC"));
+   Add(SKTypeface.FromFamilyName("Heiti SC"));
+  }else{
+   foreach(string dir in new[]{"/usr/share/fonts/opentype/noto","/usr/share/fonts/noto-cjk","/usr/share/fonts/google-noto-cjk"}){
+    foreach(string name in new[]{"NotoSansCJK-Regular.ttc","NotoSerifCJK-Regular.ttc"}){
+     string file=Path.Combine(dir,name);
+     if(File.Exists(file))Add(SKTypeface.FromFile(file,2)); // Simplified Chinese
+    }
+   }
+   if(fonts.Count==0)Add(SKTypeface.FromFamilyName("Noto Sans CJK SC"));
+  }
+  if(fonts.Count==0)throw new IOException("Install a Chinese font (fonts-noto-cjk) or set MOSAIC_FONT / 请安装中文字体或设置 MOSAIC_FONT");
+ }
+ static readonly int[] modes={0};
+ string ModelName(int font,int size){return fonts[font].FamilyName+" "+size+" px Skia";}
+#else
+ static readonly int[] modes={0,3};
+ string ModelName(int font,int size){return labels[font%3]+" "+size+" px "+(font>=3?"GDI":"FT");}
  // FreeType 2 Win64 ABI. Read grayscale bitmaps from installed fonts only.
  class Face:IDisposable{
   [DllImport("freetype.dll")]static extern int FT_Init_FreeType(out IntPtr lib);
@@ -73,6 +112,7 @@ partial class Engine {
  }
  static string[] faces={"msyh.ttc","simsun.ttc","simhei.ttf"};
  static string[] labels={"微软雅黑","宋体","黑体"};
+#endif
  class Band{public int x,y,k,h,w,bg;public int[] values;}
  class Model{
   public int font,size,x,y,n;public double cost,ink;
@@ -136,11 +176,34 @@ partial class Engine {
    return total;
   }
  }
+#if PORTABLE
+ int[][] Shapes(int font,int size,int n){
+  var result=new int[n][];
+  using var bitmap=new SKBitmap(32,32,SKColorType.Bgra8888,SKAlphaType.Premul);
+  using var canvas=new SKCanvas(bitmap);
+  using var paint=new SKPaint{Typeface=fonts[font],TextSize=size,IsAntialias=true,Color=SKColors.Black};
+  for(int i=0;i<n;i++){
+   canvas.Clear(SKColors.Transparent);
+   canvas.DrawText(letters[i].ToString(),0,size,paint);
+   var pixels=bitmap.GetPixelSpan();
+   var a=result[i]=new int[33*33];
+   for(int y=0;y<32;y++){
+    int sum=0;
+    for(int x=0;x<32;x++){
+     sum+=pixels[(y*32+x)*4+3];
+     a[(y+1)*33+x+1]=sum+a[y*33+x+1];
+    }
+   }
+  }
+  return result;
+ }
+#else
  string FontPath(int f){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts),faces[f]);}
  int[][] Shapes(int font,int size,int n){
   var g=new int[n][];if(font>=3){using(var win=new WindowsFace(font-3,size))win.Batch(letters,g);return g;}using(var face=new Face(FontPath(font),size)){
    for(int i=0;i<n;i++)g[i]=face.Render(letters[i],size);}
   return g;}
+#endif
  double Rough(Model m,int count,int samples){
   double sum=0;int k=m.b.k;
   double factor=m.ink/(255*k*k);
@@ -158,7 +221,12 @@ partial class Engine {
    int n=(b.w*k)/size;
    if(size<2*k||size>b.h*k+4||size<(b.h-2)*k-1)continue;
    if(!Enumerable.Range(Math.Max(2,n-1),3).Any(i=>i>=2&&Math.Abs(b.w*k-i*size-k)<=k+4))continue;
-   for(int f=0;f<3;f++)if(File.Exists(FontPath(f)))tasks.Add((f+mode)*100+size);}
+#if PORTABLE
+   for(int f=0;f<fonts.Count;f++)tasks.Add(f*100+size);
+#else
+   for(int f=0;f<3;f++)if(File.Exists(FontPath(f)))tasks.Add((f+mode)*100+size);
+#endif
+  }
   Parallel.ForEach(tasks,new ParallelOptions{MaxDegreeOfParallelism=4},id=>{
    int f=id/100,size=id%100;
    var shapes=Shapes(f,size,350);var local=new List<Model>();
@@ -178,7 +246,7 @@ partial class Engine {
   var b=m.b;int k=b.k;
   var slices=Enumerable.Range(0,m.n).Select(i=>new Slice(m,i)).ToArray();
   Pick[] path=new Pick[m.n];double[] predicted=new double[b.values.Length];
-  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.size,grid=k,model=labels[m.font%3]+" "+m.size+" px "+(m.font>=3?"GDI":"FT")};
+  line=new Line{x=b.x+m.x,y=b.y,n=m.n,rows=b.h,bg=b.bg,step=m.size,grid=k,model=ModelName(m.font,m.size)};
   double sse=0;
   for(int pass=0;pass<2;pass++){
    Array.Clear(predicted,0,predicted.Length);line.options.Clear();line.raw="";
@@ -223,7 +291,7 @@ partial class Engine {
  }
  Line Solve(Band b){
   Line winner=null;
-  foreach(int mode in new[]{0,3}){
+  foreach(int mode in modes){
   var candidates=Guess(b,mode);
   foreach(var group in candidates.GroupBy(m=>m.font*100+m.size)){
    var g=Shapes(group.Key/100,group.Key%100,letters.Length);
@@ -238,9 +306,14 @@ partial class Engine {
  }
  public List<Line> Run(Bitmap bitmap,int size=7){
   var p=new Pixels(bitmap);int k=Grid(p);
+#if PORTABLE
+  var legacy=new List<Line>();
+  if(k<3||k>8)return legacy;
+#else
   if(k<3||k>8)return Legacy(bitmap,size);
   var legacy=k==7?Legacy(bitmap,7):new List<Line>();
   if(legacy.Count>0&&legacy.All(l=>!l.coarse&&l.error<3.6))return legacy;
+#endif
   var bands=Bands(p,k);
   if(bands.Count==0||bands.Count>16)return legacy;
   var found=new List<Line>();

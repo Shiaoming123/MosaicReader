@@ -6,7 +6,7 @@
 
 **把候选字也打一次马赛克，看看哪一个更像。**
 
-[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
+[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
 
 简体中文 · [English](README.en.md)
 
@@ -24,7 +24,7 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 |---|---|---|
 | [网页版](https://shiaoming123.github.io/MosaicReader/) | 快速试用、框选文字、手动指定字体或色块 | 使用新版浏览器，无需账户或 API 密钥 |
 | [Windows x64 · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 离线使用，处理常见 Windows 中文字体 | 解压约 1.53 MiB 的 ZIP，保留同目录的 `freetype.dll` |
-| [macOS / Linux · v0.3.1](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) | 使用系统本地中文字体 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
+| [macOS / Linux · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 使用系统本地中文字体 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
 
 1. 打开[交互样例](https://shiaoming123.github.io/MosaicReader/#demo)。切换 4、6、8 像素色块，拖动滑块对比打码前后。滑块展示已知原文。
 2. 点击「用这张图实际识别」。识别器会读取打码后的像素，预选样例字体，自动搜索字号和网格。换成自己的图片时，建议先用原尺寸 PNG。
@@ -32,7 +32,7 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 
 [![网页实测。左侧是放大的合成截图，右侧选择「修」并展开候选字](docs/assets/workspace.png)](https://shiaoming123.github.io/MosaicReader/#case-06)
 
-网页版和 Windows v0.4 均可切换简体中文、繁體中文、English、日本語、한국어。**识别以简体中文为主**。网页另外提供繁体中文、日语、韩语和等宽英文实验模式，准确度各不相同。
+网页版和各平台桌面版 v0.4 均可切换简体中文、繁體中文、English、日本語、한국어。**识别以简体中文为主**。网页另外提供繁体中文、日语、韩语和等宽英文实验模式，准确度各不相同。
 
 ## 它能读对多少
 
@@ -103,7 +103,7 @@ Windows 自适应路径尝试微软雅黑、宋体、黑体，字号 16–24 px�
 - macOS 按芯片选择 Apple Silicon 或 Intel。解压后打开 `MosaicReader.app`。仅做本地签名，未经 Apple 公证，系统可能阻止首次打开。
 - Linux 需要 X11 或 XWayland 及中文字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。解压 tar.gz 后运行 `./MosaicReader`。
 - 打开对应压缩包中的 `sample.png`，预期为「春天到了去看海」。图片上限为 1600 万像素。可以用环境变量 `MOSAIC_FONT` 指定本地中文字体。
-- v0.3.1 没有移植 Windows 的 GDI、旧版回退、拖放及粘贴图片功能。表中的 Windows 结果不适用于这些版本。[新版源码](desktop)增加了多语言界面，并把单个输入文件限制为 64 MiB。
+- v0.4.0 没有移植 Windows 的 GDI、旧版回退、拖放及粘贴图片功能。表中的 Windows 结果不适用于这些版本。字体不匹配时可能没有结果。每个文件最大 64 MiB。按 Alt + L 可切换界面语言。
 
 </details>
 

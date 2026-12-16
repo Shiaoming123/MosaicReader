@@ -2,11 +2,13 @@
 
 # MosaicReader
 
+[![在线体验](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows 预览版 v0.4.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) [![桌面构建状态](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 许可](docs/badges/license.svg)](LICENSE)
+
 **把候选字也打一次马赛克，看看哪一个更像。**
 
 [浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
 
-简体中文 · [English](README.en.md) · [Apache 2.0](LICENSE)
+简体中文 · [English](README.en.md)
 
 [![进入 MosaicReader 网页版。马赛克之下，还剩多少信息？](docs/assets/preview.png)](https://shiaoming123.github.io/MosaicReader/)
 

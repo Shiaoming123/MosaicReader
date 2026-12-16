@@ -2,11 +2,13 @@
 
 # MosaicReader
 
+[![Try in browser](docs/badges/web.svg)](https://shiaoming123.github.io/MosaicReader/) [![Windows preview v0.4.0](docs/badges/release.svg)](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) [![Desktop builds](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml/badge.svg?branch=main)](https://github.com/Shiaoming123/MosaicReader/actions/workflows/desktop.yml) [![Apache 2.0 license](docs/badges/license.svg)](LICENSE)
+
 **Pixelate the candidates. Compare them with the screenshot.**
 
 [Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.3.1) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
 
-[简体中文](README.md) · English · [Apache 2.0](LICENSE)
+[简体中文](README.md) · English
 
 [![Open MosaicReader. Beneath the blocks, what remains?](docs/assets/preview-en.png)](https://shiaoming123.github.io/MosaicReader/)
 

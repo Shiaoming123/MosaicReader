@@ -1,0 +1,62 @@
+{
+  "$schema": "how-to-work/harness@1",
+  "project": {
+    "name": "MosaicReader",
+    "kind": [
+      "dotnet"
+    ]
+  },
+  "commands": {
+    "build": "dotnet build desktop/MosaicReader.csproj",
+    "gate": "node scripts/gate.mjs",
+    "test": "node tests/grid.mjs"
+  },
+  "services": [],
+  "tempPrefixes": [
+    "mosaicreader-",
+    "playwright_chromiumdev_profile-",
+    "playwright-artifacts-"
+  ],
+  "detected": {
+    "at": "2026-12-16T08:25:07.208Z",
+    "manifests": [
+      "desktop/MosaicReader.csproj"
+    ]
+  },
+  "todo": [],
+  "skill": {
+    "name": "how-to-work",
+    "version": "3.9.0",
+    "treeHash": "sha256:7d2073edc6a0a4134e41e7b0977b873599160d76f8e6df8913758be3d5611d9d",
+    "assets": {
+      "hooks/_shared.mjs": "sha256:45f97773a1d2eb378b9c96065f93ed28ac12064d9187684aa0620a077d38b778",
+      "hooks/mark-dirty.mjs": "sha256:f647e66d04494c25d202a4b497162dd00d787d515ae268b6d27f425238440494",
+      "hooks/record-review.mjs": "sha256:239df88b03c25dc2c1d6c0782f23de6356f3db1a7124af7e3a6e7876aa326173",
+      "hooks/stop-gate.mjs": "sha256:0373d462488e21ec2eb857d973dd91433446be03109bcf4bdc865eaa8d665e23",
+      "hooks/session-check.mjs": "sha256:1ea41ee9d3ccc931c3880f5727c9810ea90df604093117c854472646fa89a258",
+      "scripts/harness.mjs": "sha256:6f3ef8babb45f8c661f4eebdf6c2a987c223d07643d5c09a824c35e777cd2e7e",
+      "scripts/skill-sync.mjs": "sha256:97c0de123e72fa5d39ffeedc8c38bb335c403909e498d256e0516db854bf8aef",
+      "scripts/lib/skill-lock.mjs": "sha256:53be601d3c4fbb13088c68a82bbf30d2b69b3c2f7384d153aadf4780478fd5ea",
+      "scripts/lib/stack-probes.mjs": "sha256:0b01510ecaa04c59b6dda251cdf513ffc15a68d34b60f0cb08f58760f9a61e29",
+      "scripts/lib/gate-lock.mjs": "sha256:8f2a5c4bb2dccac1b05cfe0d114d317597e54c20ee29420608b83884fd13c69f",
+      "scripts/lib/gate-state.mjs": "sha256:a76c33ce21af625bfaf354255936e430814d0650360d530a5ab7de21ed99fde1",
+      "scripts/retro.mjs": "sha256:f216aa96d77e534b1c75b51ef46add6662db6f9e38f216b907a6272c8d7547e9",
+      "scripts/knowledge.mjs": "sha256:f13159727bd0a208bb5d88bf2df7df75743ce260eea3226383b82df5ce30f0fe",
+      "scripts/recheck.mjs": "sha256:f198460dea143a131e4cd9f50e7ffd90b0e6f455dcb09b7fa81a33702ceed7ed",
+      "scripts/handoff.mjs": "sha256:2fc7572123fb0af4716d1b571e81ccc3e8dbd74652899f65cc5c98e9a64d4609",
+      "skills/knowledge-use/SKILL.md": "sha256:1636b1e7e634d9bdd2b8b34140a59d1f5a4b91fba44f2c8c40b83cabb2476254",
+      "hooks/git/pre-push": "sha256:d76beb6d5403ca5f76a781aaf6891de07e387b96d85e5cf3ee66a48e8fa2b041",
+      "scripts/lib/temp-guard.mjs": "sha256:798d51352bc3af77dddfb0fdc18dd29f916bda7a916c86898dea4a299d51809f"
+    },
+    "patches": {
+      "scripts/lib/stack-probes.mjs": "sha256:e21f897ddfc526d6ade42489ed1a904500425423dc7b40549e68d71c35da60d1"
+    },
+    "conflicts": [],
+    "syncedAt": "2026-12-16T08:26:27.536Z"
+  },
+  "gate": {
+    "toolingPaths": [
+      "^(scripts|hooks|\\.claude|\\.codex|\\.workrules|e2e)/"
+    ]
+  }
+}

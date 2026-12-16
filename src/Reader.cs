@@ -100,10 +100,7 @@ partial class Engine{
  var gb=Encoding.GetEncoding(936);for(int i=176;i<=247;i++)for(int j=161;j<=254;j++){
  char c=gb.GetString(new byte[]{(byte)i,(byte)j})[0];if(c>=0x4e00&&c<=0x9fff)sb.Append(c);}
  letters=new string(sb.ToString().Distinct().OrderByDescending(c=>freq[c]).ToArray());
-#if PORTABLE
- LoadFonts();
- }
-#else
+#if !PORTABLE
  glyph=new byte[letters.Length][];var buffer=new byte[4096];
  using(var f=new Font("Microsoft YaHei",21,FontStyle.Regular,GraphicsUnit.Pixel))
  using(var b=new Bitmap(32,32)){
@@ -113,7 +110,10 @@ partial class Engine{
  try{var a=glyph[i]=new byte[2048];Marshal.Copy(bits.Scan0,buffer,0,4096);
  for(int x=0;x<1024;x++){a[x]=(byte)(255-buffer[4*x+2]);a[x+1024]=(byte)(255-buffer[4*x+1]);}}
  finally{b.UnlockBits(bits);}}}
- }}
+ }
+#endif
+ }
+#if !PORTABLE
  public byte[][] glyph;public int stride,block;
  public int[] Template(int i,int dx,int dy,int rows){
  int offset=dx>=10?0:1024;dx=dx>=10?dx-10:dx;int[] a=new int[(stride+2)*rows];var g=glyph[i];

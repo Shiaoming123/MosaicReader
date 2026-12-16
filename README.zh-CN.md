@@ -6,7 +6,7 @@
 
 **把候选字也打一次马赛克，看看哪一个更像。**
 
-[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
+[浏览器里试一张](https://shiaoming123.github.io/MosaicReader/) · [Windows 下载](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.2) · [逐张看实测](https://shiaoming123.github.io/MosaicReader/#results)
 
 [English](README.md) · 简体中文
 
@@ -24,7 +24,7 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 |---|---|---|
 | [网页版](https://shiaoming123.github.io/MosaicReader/) | 快速试用、框选文字、手动指定字体或色块 | 使用新版浏览器，无需账户或 API 密钥 |
 | [Windows x64 · v0.5.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) | 五种离线识别模式，使用 Windows 本机字体 | 解压约 1.53 MiB 的 ZIP，保留同目录的 `freetype.dll` |
-| [macOS / Linux · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | 使用系统本地中文字体 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
+| [macOS / Linux · v0.5.2](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.2) | 使用本地字体，支持五种离线识别模式 | 按平台选择 ARM64 或 x64，运行时已随包提供 |
 
 1. 在[首页](https://shiaoming123.github.io/MosaicReader/)选「识别文字」。比如下图选日语。拖入原尺寸 PNG，或者在[交互样例](https://shiaoming123.github.io/MosaicReader/#demo)切换三种色块大小，拖动滑块对比打码前后。
 2. 点击「用这张图实际识别」，让程序读取打码后的像素。只有简体中文样例会预选字体。没找到文字时，可以先框选一行，再试试指定原始字体。
@@ -36,10 +36,10 @@ MosaicReader 在你的设备上推测规则马赛克中的文字。它试着找�
 
 界面可以切换简体中文、繁體中文、English、日本語、한국어。图片里的文字要另行选择，简体中文以外的模式仍在实验中。
 
-| 识别模式 | 网页 v0.5.1 | Windows v0.5.0 | macOS / Linux v0.4 |
+| 识别模式 | 网页 v0.5.1 | Windows v0.5.0 | macOS / Linux v0.5.2 |
 |---|:---:|:---:|:---:|
 | 简体中文 | ✓ | ✓ | ✓ |
-| 繁体中文、日语、韩语、等宽英文 | ✓ | ✓ | — |
+| 繁体中文、日语、韩语、等宽英文 | ✓ | ✓ | ✓ |
 | 比例拉丁字母（含部分重音字母）、俄语 / 乌克兰语、现代希腊语 | ✓ | — | — |
 
 网页也能尝试处理中日韩文字夹杂数字、字母和空格的短句，需要本机有相符的字体。如果有多种读法能匹配色块，展开「逐行匹配详情」就能对比差异。在词表里每行写一个词，可以把含这个词的候选排到前面。只有点选后才会改动结果，整行和单字都能撤销。
@@ -149,9 +149,10 @@ Windows 版可完全离线运行。两个版本都不需要显卡、模型文件
 <summary><b>macOS 和 Linux 预览版</b></summary>
 
 - macOS 按芯片选择 Apple Silicon 或 Intel。解压后打开 `MosaicReader.app`。仅做本地签名，未经 Apple 公证，系统可能阻止首次打开。
-- Linux 需要 X11 或 XWayland 及中文字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。解压 tar.gz 后运行 `./MosaicReader`。
-- 打开对应压缩包中的 `sample.png`，预期为「春天到了去看海」。图片上限为 1600 万像素。可以用环境变量 `MOSAIC_FONT` 指定本地中文字体。
-- v0.4.0 没有移植 Windows 的 GDI、旧版回退、拖放及粘贴图片功能。表中的 Windows 结果不适用于这些版本。字体不匹配时可能没有结果。每个文件最大 64 MiB。按 Alt + L 可切换界面语言。
+- Linux 需要 X11 或 XWayland 及对应语种的字体。Ubuntu 可运行 `sudo apt install fonts-noto-cjk fonts-dejavu-core`。解压 tar.gz 后运行 `./MosaicReader`。
+- 打开图片前选择识别模式。繁中、日语、韩语、等宽英文分别对应包内的 `sample-tw.png`、`sample-ja.png`、`sample-ko.png`、`sample-latin.png`。界面语言独立设置。同字体样图只验证流程，跨字体准确率需要另测。
+- 打开对应压缩包中的 `sample.png`，预期为「春天到了去看海」。图片上限为 1600 万像素。可以用环境变量 `MOSAIC_FONT` 指定对应的本地字体。
+- v0.5.2 没有移植 Windows 的 GDI、旧版回退、拖放及粘贴图片功能。表中的 Windows 结果不适用于这些版本。字体不匹配时可能没有结果。每个文件最大 64 MiB。按 Alt + L 可切换界面语言。
 
 </details>
 

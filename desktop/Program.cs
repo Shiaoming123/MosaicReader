@@ -20,15 +20,26 @@ class App : Application {
  [STAThread]
  public static int Main(string[] args){
   Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-  if(args.Length==2&&args[0]=="--test-sample"){
+  if(args.Length==2&&(args[0]=="--test-sample"||args[0]=="--test-scripts")){
    var engine=new Engine();
-   using(var sample=engine.Sample())
-   using(var png=sample.Encode(SKEncodedImageFormat.Png,100))
-    System.IO.File.WriteAllBytes(args[1],png.ToArray());
-   using var bitmap=SKBitmap.Decode(args[1])??throw new Exception("Cannot decode image");
-   var lines=engine.Run(bitmap);
-   foreach(var line in lines)Console.WriteLine(line.model+" "+line.text);
-   return lines.Count==1&&lines[0].text=="春天到了去看海"?0:1;
+   bool Check(string script,string text,string path){
+    engine.RecognitionScript=script;
+    using(var sample=engine.Sample(text))
+    using(var png=sample.Encode(SKEncodedImageFormat.Png,100))
+     System.IO.File.WriteAllBytes(path,png.ToArray());
+    using var bitmap=SKBitmap.Decode(path)??throw new Exception("Cannot decode image");
+    var lines=engine.Run(bitmap);
+    Console.WriteLine(script+" expected "+text);
+    foreach(var line in lines)Console.WriteLine(line.model+" "+line.text);
+    return lines.Count==1&&lines[0].text==text;
+   }
+   if(args[0]=="--test-sample")return Check("zh","春天到了去看海",args[1])?0:1;
+   bool ok=true;
+   foreach(var (script,text) in new[]{("tw","圖書館週末開放"),("ja","明日は公園に行こう"),("ko","오늘은날씨가좋아요"),("latin","Hello world 123"),("zh","春天到了去看海")}){
+    string file=script=="zh"?"sample.png":"sample-"+script+".png";
+    ok&=Check(script,text,System.IO.Path.Combine(args[1],file));
+   }
+   return ok?0:1;
   }
   return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
  }

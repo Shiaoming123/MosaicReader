@@ -6,6 +6,12 @@ on:
 permissions:
   contents: read
 jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: src\build.cmd
+        shell: cmd
   package:
     strategy:
       fail-fast: false
@@ -23,7 +29,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk xvfb xauth libice6 libsm6
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-dejavu-core xvfb xauth libice6 libsm6
       - run: bash desktop/package.sh ${{ matrix.rid }}
       - uses: actions/upload-artifact@v4
         with:

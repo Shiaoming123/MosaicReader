@@ -6,7 +6,7 @@
 
 **Pixelate the candidates. Compare them with the screenshot.**
 
-[Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
+[Try it in your browser](https://shiaoming123.github.io/MosaicReader/) · [Windows](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) · [macOS / Linux](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.2) · [Explore 24 results](https://shiaoming123.github.io/MosaicReader/#results)
 
 English · [简体中文](README.zh-CN.md)
 
@@ -24,7 +24,7 @@ MosaicReader estimates text in regularly pixelated screenshots on your device. I
 |---|---|---|
 | [Web app](https://shiaoming123.github.io/MosaicReader/) | Trying a sample, cropping a region, choosing a local font or block size | A current browser. No account or API key |
 | [Windows x64 · v0.5.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.0) | Five offline recognition modes with Windows fonts | Extract the 1.53 MiB ZIP. Keep `freetype.dll` beside the executable |
-| [macOS / Linux · v0.4.0](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.4.0) | Chinese text using local system fonts | Choose ARM64 or x64. The runtime is included |
+| [macOS / Linux · v0.5.2](https://github.com/Shiaoming123/MosaicReader/releases/tag/v0.5.2) | Five offline modes using local fonts | Choose ARM64 or x64. The runtime is included |
 
 1. Choose **Text script** on the [home page](https://shiaoming123.github.io/MosaicReader/). Try Japanese for the example below. Drop an original-size PNG or use the [sample slider](https://shiaoming123.github.io/MosaicReader/#demo) to compare three block sizes.
 2. Select **Analyze this image** to run the matcher on the pixelated canvas. Only the Simplified Chinese demo preselects its font. If an image is rejected, crop to one line or select a matching font.
@@ -36,10 +36,10 @@ MosaicReader estimates text in regularly pixelated screenshots on your device. I
 
 The interface is available in English, 简体中文, 繁體中文, 日本語 and 한국어. Choose the script in the image separately. All modes beyond Simplified Chinese are experimental.
 
-| Recognition mode | Browser v0.5.1 | Windows v0.5.0 | macOS / Linux v0.4 |
+| Recognition mode | Browser v0.5.1 | Windows v0.5.0 | macOS / Linux v0.5.2 |
 |---|:---:|:---:|:---:|
 | Simplified Chinese | ✓ | ✓ | ✓ |
-| Traditional Chinese, Japanese, Korean, monospaced English | ✓ | ✓ | — |
+| Traditional Chinese, Japanese, Korean, monospaced English | ✓ | ✓ | ✓ |
 | Proportional Latin with selected accents, Russian / Ukrainian, Modern Greek | ✓ | — | — |
 
 The browser also checks some East Asian lines containing numbers, Latin letters and spaces. It needs a matching font on your device. When several readings fit, open **Line matching details** to compare them. Enter one term per line to bring matching alternatives to the top. Only a click changes the text. You can undo a whole line or a single character.
@@ -149,9 +149,10 @@ The Simplified Chinese path tries Microsoft YaHei, SimSun and SimHei, 16–24 px
 <summary><b>macOS and Linux previews</b></summary>
 
 - Choose Apple Silicon or Intel on macOS. Extract and open `MosaicReader.app`. The app has an ad hoc signature and no Apple notarization, so macOS may block the first launch.
-- Linux requires X11 or XWayland and a Chinese font. On Ubuntu, `sudo apt install fonts-noto-cjk` installs one. Extract the tar.gz and run `./MosaicReader`.
-- Open the platform-specific `sample.png`. Expect 春天到了去看海. The image limit is 16 megapixels. Set `MOSAIC_FONT` to a local Chinese font file to override the default.
-- v0.4.0 lacks the Windows GDI and legacy fallback paths, drag and drop, and image paste. The Windows measurements above do not cover these platforms. Font mismatches can yield no results. Each file is limited to 64 MiB. Press Alt + L to switch interface languages.
+- Linux requires X11 or XWayland and fonts covering the selected script. On Ubuntu, `sudo apt install fonts-noto-cjk fonts-dejavu-core` installs CJK and monospaced fonts. Extract the tar.gz and run `./MosaicReader`.
+- Select the recognition mode before opening an image. Try the included `sample-tw.png`, `sample-ja.png`, `sample-ko.png` or `sample-latin.png` with the matching mode. The interface language is independent. These same-font checks do not measure accuracy on other fonts.
+- Open the platform-specific `sample.png`. Expect 春天到了去看海. The image limit is 16 megapixels. Set `MOSAIC_FONT` to a matching local font file to override the default.
+- v0.5.2 lacks the Windows GDI and legacy fallback paths, drag and drop, and image paste. The Windows measurements above do not cover these platforms. Font mismatches can yield no results. Each file is limited to 64 MiB. Press Alt + L to switch interface languages.
 
 </details>
 

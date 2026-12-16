@@ -16,32 +16,47 @@ using System.Threading.Tasks;
 partial class Engine {
 #if PORTABLE
  readonly List<SKTypeface> fonts=new List<SKTypeface>();
- void LoadFonts(){
+ internal void PrepareScript(){
+  if(configuredScript==RecognitionScript&&fonts.Count>0)return;
+  ConfigureScript();
+  foreach(var old in fonts)old.Dispose();
+  fonts.Clear();
+  var (probe,region,index)=RecognitionScript switch{
+   "tw"=>('圖',"TC",3),"ja"=>('あ',"JP",0),"ko"=>('한',"KR",1),
+   "latin"=>('M',"",0),_=>('中',"SC",2)
+  };
   void Add(SKTypeface face){
    if(face==null)return;
-   if(face.GetGlyph('中')==0||fonts.Any(f=>f.FamilyName==face.FamilyName)){face.Dispose();return;}
+   if(face.GetGlyph(probe)==0||fonts.Any(f=>f.FamilyName==face.FamilyName)){face.Dispose();return;}
    fonts.Add(face);
   }
   string path=Environment.GetEnvironmentVariable("MOSAIC_FONT");
   if(!string.IsNullOrWhiteSpace(path)){
    Add(SKTypeface.FromFile(path));
-   if(fonts.Count==0)throw new IOException("Invalid Chinese font / 无法载入中文字体: "+path);
+   if(fonts.Count==0)throw new IOException("Invalid font for "+RecognitionScript+" / 无法载入指定字体: "+path);
    return;
   }
-  if(OperatingSystem.IsMacOS()){
-   Add(SKTypeface.FromFamilyName("PingFang SC"));
-   Add(SKTypeface.FromFamilyName("Songti SC"));
-   Add(SKTypeface.FromFamilyName("Heiti SC"));
+  if(RecognitionScript=="latin"){
+   Add(SKTypeface.FromFamilyName(OperatingSystem.IsMacOS()?"Menlo":"DejaVu Sans Mono"));
+   if(fonts.Count==0)Add(SKTypeface.FromFamilyName("monospace"));
+  }else if(OperatingSystem.IsMacOS()){
+   if(RecognitionScript=="ja")Add(SKTypeface.FromFamilyName("Hiragino Sans"));
+   else if(RecognitionScript=="ko")Add(SKTypeface.FromFamilyName("Apple SD Gothic Neo"));
+   else {
+    Add(SKTypeface.FromFamilyName("PingFang "+region));
+    Add(SKTypeface.FromFamilyName("Songti "+region));
+    Add(SKTypeface.FromFamilyName("Heiti "+region));
+   }
   }else{
    foreach(string dir in new[]{"/usr/share/fonts/opentype/noto","/usr/share/fonts/noto-cjk","/usr/share/fonts/google-noto-cjk"}){
     foreach(string name in new[]{"NotoSansCJK-Regular.ttc","NotoSerifCJK-Regular.ttc"}){
      string file=Path.Combine(dir,name);
-     if(File.Exists(file))Add(SKTypeface.FromFile(file,2)); // Simplified Chinese
+     if(File.Exists(file))Add(SKTypeface.FromFile(file,index));
     }
    }
-   if(fonts.Count==0)Add(SKTypeface.FromFamilyName("Noto Sans CJK SC"));
+   if(fonts.Count==0)Add(SKTypeface.FromFamilyName("Noto Sans CJK "+region));
   }
-  if(fonts.Count==0)throw new IOException("Install a Chinese font (fonts-noto-cjk) or set MOSAIC_FONT / 请安装中文字体或设置 MOSAIC_FONT");
+  if(fonts.Count==0)throw new IOException("Install fonts for "+RecognitionScript+" or set MOSAIC_FONT / 请安装对应字体或设置 MOSAIC_FONT");
  }
  string ModelName(int font,int size){return fonts[font].FamilyName+" "+size+" px Skia";}
 #else
@@ -120,21 +135,29 @@ partial class Engine {
  string[] labels={"微软雅黑","宋体","黑体"};
 #endif
 
-#if !PORTABLE
  string configuredScript="zh",originalLetters;
  void ConfigureScript(){
   if(originalLetters==null)originalLetters=letters;
   if(RecognitionScript==configuredScript)return;
   var sb=new System.Text.StringBuilder("，。！？、：；「」『』（）…");
-  if(RecognitionScript=="zh"){letters=originalLetters;faces=new[]{"msyh.ttc","simsun.ttc","simhei.ttf"};labels=new[]{"微软雅黑","宋体","黑体"};}
+  if(RecognitionScript=="zh"){
+   letters=originalLetters;
+#if !PORTABLE
+   faces=new[]{"msyh.ttc","simsun.ttc","simhei.ttf"};labels=new[]{"微软雅黑","宋体","黑体"};
+#endif
+  }
   else {
    if(RecognitionScript=="latin"){
     sb.Clear();for(int c=32;c<127;c++)sb.Append((char)c);
+#if !PORTABLE
     faces=new[]{"consola.ttf","cour.ttf"};labels=new[]{"Consolas","Courier New"};
+#endif
    }else if(RecognitionScript=="ko"){
     sb.Append("이그저것나우리는다한글사람대한국어안녕하세요일시고가에지로도있을수의서들합니다좋오내음날랑해정시다자모이야기오늘날씨도서관편문열않없");
     for(int c=0xac00;c<=0xd7a3;c++)sb.Append((char)c);
+#if !PORTABLE
     faces=new[]{"malgun.ttf"};labels=new[]{"Malgun Gothic"};
+#endif
    }else{
     bool ja=RecognitionScript=="ja";
     if(!ja&&RecognitionScript!="tw")throw new ArgumentException("Unsupported recognition script");
@@ -145,17 +168,24 @@ partial class Engine {
      string c=enc.GetString(new byte[]{(byte)hi,(byte)lo});
      if(c.Length==1&&c[0]>=0x4e00&&c[0]<=0x9fff)sb.Append(c);
     }
+#if !PORTABLE
     faces=ja?new[]{"YuGothM.ttc","msgothic.ttc"}:new[]{"msjh.ttc"};
     labels=ja?new[]{"Yu Gothic","MS Gothic"}:new[]{"Microsoft JhengHei"};
+#endif
    }
    letters=new string(sb.ToString().Distinct().ToArray());
   }
-  shapeCache.Clear();configuredScript=RecognitionScript;
- }
+#if !PORTABLE
+  shapeCache.Clear();
 #endif
+  configuredScript=RecognitionScript;
+ }
  class Band{public int x,y,k,h,w,bg;public int[] values;}
  class Model{
   public int font,size,advance,x,y,n;public double cost,ink;
+#if PORTABLE
+  public float pitch;
+#endif
   public Band b;public int[][] shapes;
  }
  static List<Band> Bands(Pixels p,int k){
@@ -207,13 +237,20 @@ partial class Engine {
  class Slice{
   public int start,end,len;public int[] target,tl,tr,bl,br,weight;
   public Slice(Model m,int pos){
-   var b=m.b;int k=b.k,x=m.x+pos*m.advance;
-   start=Math.Max(0,(x+k)/k-1);end=Math.Min(b.w-1,(x+m.advance-1)/k);
+   var b=m.b;int k=b.k,x=m.x+pos*m.advance,width=m.advance;
+#if PORTABLE
+   // Round accumulated positions, since Skia can advance by fractional pixels.
+   if(m.pitch>0){
+    int startX=(int)Math.Floor(pos*m.pitch+.5);
+    x=m.x+startX;width=(int)Math.Floor((pos+1)*m.pitch+.5)-startX;
+   }
+#endif
+   start=Math.Max(0,(x+k)/k-1);end=Math.Min(b.w-1,(x+width-1)/k);
    len=(end-start+1)*b.h;
    target=new int[len];tl=new int[len];tr=new int[len];bl=new int[len];br=new int[len];weight=new int[len];
    for(int i=0;i<len;i++){
     int col=i/b.h+start,r=i%b.h;
-    int left=Math.Max(0,col*k-x),right=Math.Min(m.advance,(col+1)*k-x);
+    int left=Math.Max(0,col*k-x),right=Math.Min(width,(col+1)*k-x);
     int top=Math.Max(0,Math.Min(32,r*k-m.y))*33,bot=Math.Max(0,Math.Min(32,(r+1)*k-m.y))*33;
     tl[i]=top+left;tr[i]=top+right;bl[i]=bot+left;br[i]=bot+right;
     int w=(pos==0&&col==start)||(pos==m.n-1&&col==end)?k:right-left;
@@ -298,7 +335,12 @@ partial class Engine {
   Parallel.ForEach(tasks,new ParallelOptions{MaxDegreeOfParallelism=4},id=>{
    int f=id/100,size=id%100;
    int advance=size;
-#if !PORTABLE
+#if PORTABLE
+   float pitch;
+   using(var paint=new SKPaint{Typeface=fonts[f],TextSize=size,IsAntialias=true})
+    pitch=Math.Clamp(paint.MeasureText(RecognitionScript=="latin"?"M":RecognitionScript=="ko"?"한":"国"),1,32);
+   advance=(int)Math.Round(pitch);
+#else
    if(RecognitionScript=="latin")using(var font=new Font(labels[f%faces.Length],size,FontStyle.Regular,GraphicsUnit.Pixel))using(var bmp=new Bitmap(1,1))using(var g=Graphics.FromImage(bmp))advance=TextRenderer.MeasureText(g,"M",font,Size.Empty,TextFormatFlags.NoPadding).Width;
 #endif
 #if !PORTABLE
@@ -307,13 +349,19 @@ partial class Engine {
    using(var bitmap=new Bitmap(1,1))using(var graphics=Graphics.FromImage(bitmap))
     advance=TextRenderer.MeasureText(graphics,RecognitionScript=="latin"?"M":RecognitionScript=="ko"?"한":"国",font,Size.Empty,TextFormatFlags.NoPadding).Width;
 #endif
+#if !PORTABLE
+   float pitch=advance;
+#endif
    int probeCount=Math.Min(350,letters.Length);
    var shapes=Shapes(f,size,probeCount);var local=new List<Model>();
-   for(int n=Math.Max(2,(b.w*k-2*k-3)/advance);n*advance<=b.w*k+(RecognitionScript=="zh"?4:2*k+4);n++){
-    int gap=b.w*k-n*advance;
+   for(int n=Math.Max(2,(int)((b.w*k-2*k-3)/pitch));n*pitch<=b.w*k+(RecognitionScript=="zh"?4:2*k+4);n++){
+    int gap=b.w*k-(int)Math.Floor(n*pitch+.5);
     for(int x=Math.Max(RecognitionScript=="zh"?-2:-k-2,gap-k-2);x<=Math.Min(k,gap+(RecognitionScript=="ja"?k+3:2));x++)
     for(int y=-size/3;y<=b.h*k-size+(RecognitionScript=="zh"?1:7);y++){
      var m=new Model{font=f,size=size,advance=advance,x=x,y=y,n=n,b=b,shapes=shapes,ink=214};
+#if PORTABLE
+     m.pitch=pitch;
+#endif
      m.cost=Rough(m,probeCount,Math.Min(5,n));local.Add(m);}
    }
    lock(all)all.AddRange(local.OrderBy(m=>m.cost).Take(5));
@@ -502,12 +550,13 @@ partial class Engine {
  }
 #endif
  public List<Line> Run(Bitmap bitmap,int size=7){
-#if !PORTABLE
+#if PORTABLE
+  PrepareScript();
+#else
   ConfigureScript();RequireRecognitionFonts();
 #endif
   var p=new Pixels(bitmap);int k=Grid(p);
 #if PORTABLE
-  if(RecognitionScript!="zh")throw new NotSupportedException("This desktop build supports Simplified Chinese recognition only.");
   if(k<3||k>8)return new List<Line>();
 #else
   if(k==0)return new List<Line>();

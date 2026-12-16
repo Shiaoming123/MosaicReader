@@ -18,13 +18,13 @@ if [[ $rid == osx-* ]]; then
 <key>CFBundleIdentifier</key><string>com.github.Shiaoming123.MosaicReader</string>
 <key>CFBundleName</key><string>MosaicReader</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.5.0</string>
+<key>CFBundleShortVersionString</key><string>0.5.2</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
 fi
 dotnet publish desktop/MosaicReader.csproj -c Release -r "$rid" --self-contained -o "$bin" -p:DebugType=None
-"$bin/MosaicReader" --test-sample "$root/sample.png"
+"$bin/MosaicReader" --test-scripts "$root"
 cp -R desktop/licenses "$root/"
 packages=${NUGET_PACKAGES:-$HOME/.nuget/packages}
 cp "$packages/skiasharp/2.88.9/LICENSE.txt" "$root/licenses/SkiaSharp.txt"
